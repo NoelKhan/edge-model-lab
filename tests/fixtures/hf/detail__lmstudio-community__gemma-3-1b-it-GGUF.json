@@ -1,0 +1,52 @@
+{
+  "id": "lmstudio-community/gemma-3-1b-it-GGUF",
+  "pipeline_tag": "text-generation",
+  "tags": [
+    "gguf",
+    "text-generation",
+    "base_model:google/gemma-3-1b-it",
+    "base_model:quantized:google/gemma-3-1b-it",
+    "license:gemma",
+    "endpoints_compatible",
+    "region:us",
+    "conversational"
+  ],
+  "gated": false,
+  "downloads": 262501,
+  "likes": 13,
+  "lastModified": "2025-03-12T18:32:16.000Z",
+  "cardData": {
+    "license": "gemma"
+  },
+  "gguf": {
+    "total": 999885952,
+    "architecture": "gemma3",
+    "context_length": 32768
+  },
+  "siblings": [
+    {
+      "rfilename": ".gitattributes",
+      "size": 1763
+    },
+    {
+      "rfilename": "README.md",
+      "size": 2808
+    },
+    {
+      "rfilename": "gemma-3-1b-it-Q3_K_L.gguf",
+      "size": 751575552
+    },
+    {
+      "rfilename": "gemma-3-1b-it-Q4_K_M.gguf",
+      "size": 806058240
+    },
+    {
+      "rfilename": "gemma-3-1b-it-Q6_K.gguf",
+      "size": 1011738624
+    },
+    {
+      "rfilename": "gemma-3-1b-it-Q8_0.gguf",
+      "size": 1069306368
+    }
+  ]
+}

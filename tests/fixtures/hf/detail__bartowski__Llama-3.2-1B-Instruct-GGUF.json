@@ -1,0 +1,124 @@
+{
+  "id": "bartowski/Llama-3.2-1B-Instruct-GGUF",
+  "pipeline_tag": "text-generation",
+  "tags": [
+    "gguf",
+    "facebook",
+    "meta",
+    "llama",
+    "llama-3",
+    "text-generation",
+    "en",
+    "de",
+    "fr",
+    "it",
+    "pt",
+    "hi",
+    "es",
+    "th",
+    "base_model:meta-llama/Llama-3.2-1B-Instruct",
+    "base_model:quantized:meta-llama/Llama-3.2-1B-Instruct",
+    "license:llama3.2",
+    "endpoints_compatible",
+    "region:us",
+    "conversational"
+  ],
+  "gated": false,
+  "downloads": 310853,
+  "likes": 196,
+  "lastModified": "2024-10-08T14:00:29.000Z",
+  "cardData": {
+    "license": "llama3.2"
+  },
+  "gguf": {
+    "total": 1235814432,
+    "architecture": "llama",
+    "context_length": 131072
+  },
+  "siblings": [
+    {
+      "rfilename": ".gitattributes",
+      "size": 2842
+    },
+    {
+      "rfilename": "Llama-3.2-1B-Instruct-IQ3_M.gguf",
+      "size": 657289344
+    },
+    {
+      "rfilename": "Llama-3.2-1B-Instruct-IQ4_XS.gguf",
+      "size": 743141504
+    },
+    {
+      "rfilename": "Llama-3.2-1B-Instruct-Q3_K_L.gguf",
+      "size": 732524672
+    },
+    {
+      "rfilename": "Llama-3.2-1B-Instruct-Q3_K_XL.gguf",
+      "size": 796139648
+    },
+    {
+      "rfilename": "Llama-3.2-1B-Instruct-Q4_0.gguf",
+      "size": 773025920
+    },
+    {
+      "rfilename": "Llama-3.2-1B-Instruct-Q4_0_4_4.gguf",
+      "size": 770928768
+    },
+    {
+      "rfilename": "Llama-3.2-1B-Instruct-Q4_0_4_8.gguf",
+      "size": 770928768
+    },
+    {
+      "rfilename": "Llama-3.2-1B-Instruct-Q4_0_8_8.gguf",
+      "size": 770928768
+    },
+    {
+      "rfilename": "Llama-3.2-1B-Instruct-Q4_K_L.gguf",
+      "size": 871309440
+    },
+    {
+      "rfilename": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+      "size": 807694464
+    },
+    {
+      "rfilename": "Llama-3.2-1B-Instruct-Q4_K_S.gguf",
+      "size": 775647360
+    },
+    {
+      "rfilename": "Llama-3.2-1B-Instruct-Q5_K_L.gguf",
+      "size": 975118464
+    },
+    {
+      "rfilename": "Llama-3.2-1B-Instruct-Q5_K_M.gguf",
+      "size": 911503488
+    },
+    {
+      "rfilename": "Llama-3.2-1B-Instruct-Q5_K_S.gguf",
+      "size": 892563584
+    },
+    {
+      "rfilename": "Llama-3.2-1B-Instruct-Q6_K.gguf",
+      "size": 1021800576
+    },
+    {
+      "rfilename": "Llama-3.2-1B-Instruct-Q6_K_L.gguf",
+      "size": 1085415552
+    },
+    {
+      "rfilename": "Llama-3.2-1B-Instruct-Q8_0.gguf",
+      "size": 1321083008
+    },
+    {
+      "rfilename": "Llama-3.2-1B-Instruct-f16.gguf",
+      "size": 2479595360
+    },
+    {
+      "rfilename": "Llama-3.2-1B-Instruct.imatrix",
+      "size": 1314426
+    },
+    {
+      "rfilename": "README.md",
+      "size": 24342
+    }
+  ]
+}

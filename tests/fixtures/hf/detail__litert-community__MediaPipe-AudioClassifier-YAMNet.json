@@ -1,0 +1,50 @@
+{
+  "id": "litert-community/MediaPipe-AudioClassifier-YAMNet",
+  "pipeline_tag": "audio-classification",
+  "tags": [
+    "litert",
+    "tflite",
+    "mediapipe",
+    "audio-classification",
+    "on-device",
+    "android",
+    "ios",
+    "web",
+    "python",
+    "flutter",
+    "audio",
+    "audioset",
+    "yamnet",
+    "sound-event-detection",
+    "fp32",
+    "int8",
+    "license:apache-2.0",
+    "region:us"
+  ],
+  "gated": false,
+  "downloads": 4433,
+  "likes": 0,
+  "lastModified": "2026-11-19T20:34:22.000Z",
+  "library_name": "litert",
+  "cardData": {
+    "license": "apache-2.0"
+  },
+  "siblings": [
+    {
+      "rfilename": ".gitattributes",
+      "size": 1651
+    },
+    {
+      "rfilename": "README.md",
+      "size": 7719
+    },
+    {
+      "rfilename": "yamnet.tflite",
+      "size": 4126810
+    },
+    {
+      "rfilename": "yamnet_label_list.txt",
+      "size": 6230
+    }
+  ]
+}

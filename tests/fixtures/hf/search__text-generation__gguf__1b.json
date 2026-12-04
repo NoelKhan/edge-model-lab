@@ -1,0 +1,115 @@
+[
+  {
+    "id": "bartowski/Llama-3.2-1B-Instruct-GGUF",
+    "pipeline_tag": "text-generation",
+    "downloads": 310853,
+    "tags": [
+      "gguf",
+      "facebook",
+      "meta",
+      "llama",
+      "llama-3",
+      "text-generation",
+      "en",
+      "de",
+      "fr",
+      "it",
+      "pt",
+      "hi",
+      "es",
+      "th",
+      "base_model:meta-llama/Llama-3.2-1B-Instruct",
+      "base_model:quantized:meta-llama/Llama-3.2-1B-Instruct",
+      "license:llama3.2",
+      "endpoints_compatible",
+      "region:us",
+      "conversational"
+    ]
+  },
+  {
+    "id": "lmstudio-community/gemma-3-1b-it-GGUF",
+    "pipeline_tag": "text-generation",
+    "downloads": 262501,
+    "tags": [
+      "gguf",
+      "text-generation",
+      "base_model:google/gemma-3-1b-it",
+      "base_model:quantized:google/gemma-3-1b-it",
+      "license:gemma",
+      "endpoints_compatible",
+      "region:us",
+      "conversational"
+    ]
+  },
+  {
+    "id": "LiquidAI/LFM2.5-8B-A1B-GGUF",
+    "pipeline_tag": "text-generation",
+    "downloads": 148832,
+    "tags": [
+      "gguf",
+      "liquid",
+      "lfm2",
+      "edge",
+      "llama.cpp",
+      "text-generation",
+      "en",
+      "ar",
+      "zh",
+      "fr",
+      "de",
+      "ja",
+      "ko",
+      "es",
+      "base_model:LiquidAI/LFM2.5-8B-A1B",
+      "base_model:quantized:LiquidAI/LFM2.5-8B-A1B",
+      "license:other",
+      "endpoints_compatible",
+      "region:us",
+      "conversational"
+    ]
+  },
+  {
+    "id": "MaziyarPanahi/Llama-3.2-1B-Instruct-GGUF",
+    "pipeline_tag": "text-generation",
+    "downloads": 94537,
+    "tags": [
+      "gguf",
+      "mistral",
+      "quantized",
+      "2-bit",
+      "3-bit",
+      "4-bit",
+      "5-bit",
+      "6-bit",
+      "8-bit",
+      "GGUF",
+      "text-generation",
+      "base_model:meta-llama/Llama-3.2-1B-Instruct",
+      "base_model:quantized:meta-llama/Llama-3.2-1B-Instruct",
+      "region:us",
+      "conversational"
+    ]
+  },
+  {
+    "id": "MaziyarPanahi/gemma-3-1b-it-GGUF",
+    "pipeline_tag": "text-generation",
+    "downloads": 93154,
+    "tags": [
+      "gguf",
+      "mistral",
+      "quantized",
+      "2-bit",
+      "3-bit",
+      "4-bit",
+      "5-bit",
+      "6-bit",
+      "8-bit",
+      "GGUF",
+      "text-generation",
+      "base_model:google/gemma-3-1b-it",
+      "base_model:quantized:google/gemma-3-1b-it",
+      "region:us",
+      "conversational"
+    ]
+  }
+]

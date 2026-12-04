@@ -1,0 +1,14 @@
+[project]
+name = "edge-model-lab"
+version = "0.1.0"
+description = "Model Scout + Edge Bench: find small models that fit your hardware, then measure them."
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+scout = "edge_model_lab.cli:scout_main"
+bench = "edge_model_lab.cli:bench_main"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

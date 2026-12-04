@@ -1,0 +1,79 @@
+{
+  "id": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+  "pipeline_tag": "text-generation",
+  "tags": [
+    "gguf",
+    "chat",
+    "text-generation",
+    "en",
+    "arxiv:2407.10671",
+    "base_model:Qwen/Qwen2.5-0.5B-Instruct",
+    "base_model:quantized:Qwen/Qwen2.5-0.5B-Instruct",
+    "license:apache-2.0",
+    "endpoints_compatible",
+    "region:us",
+    "conversational"
+  ],
+  "gated": false,
+  "downloads": 639430,
+  "likes": 165,
+  "lastModified": "2024-09-20T06:20:24.000Z",
+  "cardData": {
+    "license": "apache-2.0"
+  },
+  "gguf": {
+    "total": 630167424,
+    "architecture": "qwen2",
+    "context_length": 8192
+  },
+  "siblings": [
+    {
+      "rfilename": ".gitattributes",
+      "size": 1561
+    },
+    {
+      "rfilename": "LICENSE",
+      "size": 11343
+    },
+    {
+      "rfilename": "README.md",
+      "size": 4856
+    },
+    {
+      "rfilename": "qwen2.5-0.5b-instruct-fp16.gguf",
+      "size": 1266425696
+    },
+    {
+      "rfilename": "qwen2.5-0.5b-instruct-q2_k.gguf",
+      "size": 415182688
+    },
+    {
+      "rfilename": "qwen2.5-0.5b-instruct-q3_k_m.gguf",
+      "size": 432041824
+    },
+    {
+      "rfilename": "qwen2.5-0.5b-instruct-q4_0.gguf",
+      "size": 428730208
+    },
+    {
+      "rfilename": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+      "size": 491400032
+    },
+    {
+      "rfilename": "qwen2.5-0.5b-instruct-q5_0.gguf",
+      "size": 490475360
+    },
+    {
+      "rfilename": "qwen2.5-0.5b-instruct-q5_k_m.gguf",
+      "size": 522186592
+    },
+    {
+      "rfilename": "qwen2.5-0.5b-instruct-q6_k.gguf",
+      "size": 650379104
+    },
+    {
+      "rfilename": "qwen2.5-0.5b-instruct-q8_0.gguf",
+      "size": 675710816
+    }
+  ]
+}

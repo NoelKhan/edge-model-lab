@@ -1,0 +1,92 @@
+{
+  "id": "TheBloke/Mistral-7B-Instruct-v0.2-GGUF",
+  "pipeline_tag": "text-generation",
+  "tags": [
+    "transformers",
+    "gguf",
+    "mistral",
+    "finetuned",
+    "text-generation",
+    "arxiv:2310.06825",
+    "base_model:mistralai/Mistral-7B-Instruct-v0.2",
+    "base_model:quantized:mistralai/Mistral-7B-Instruct-v0.2",
+    "license:apache-2.0",
+    "region:us",
+    "conversational"
+  ],
+  "gated": false,
+  "downloads": 75497,
+  "likes": 524,
+  "lastModified": "2023-12-11T22:23:10.000Z",
+  "library_name": "transformers",
+  "cardData": {
+    "license": "apache-2.0"
+  },
+  "gguf": {
+    "total": 7241732096,
+    "architecture": "llama",
+    "context_length": 32768
+  },
+  "siblings": [
+    {
+      "rfilename": ".gitattributes",
+      "size": 2385
+    },
+    {
+      "rfilename": "README.md",
+      "size": 22603
+    },
+    {
+      "rfilename": "config.json",
+      "size": 31
+    },
+    {
+      "rfilename": "mistral-7b-instruct-v0.2.Q2_K.gguf",
+      "size": 3083098400
+    },
+    {
+      "rfilename": "mistral-7b-instruct-v0.2.Q3_K_L.gguf",
+      "size": 3822024992
+    },
+    {
+      "rfilename": "mistral-7b-instruct-v0.2.Q3_K_M.gguf",
+      "size": 3518986528
+    },
+    {
+      "rfilename": "mistral-7b-instruct-v0.2.Q3_K_S.gguf",
+      "size": 3164567840
+    },
+    {
+      "rfilename": "mistral-7b-instruct-v0.2.Q4_0.gguf",
+      "size": 4108917024
+    },
+    {
+      "rfilename": "mistral-7b-instruct-v0.2.Q4_K_M.gguf",
+      "size": 4368439584
+    },
+    {
+      "rfilename": "mistral-7b-instruct-v0.2.Q4_K_S.gguf",
+      "size": 4140374304
+    },
+    {
+      "rfilename": "mistral-7b-instruct-v0.2.Q5_0.gguf",
+      "size": 4997716256
+    },
+    {
+      "rfilename": "mistral-7b-instruct-v0.2.Q5_K_M.gguf",
+      "size": 5131409696
+    },
+    {
+      "rfilename": "mistral-7b-instruct-v0.2.Q5_K_S.gguf",
+      "size": 4997716256
+    },
+    {
+      "rfilename": "mistral-7b-instruct-v0.2.Q6_K.gguf",
+      "size": 5942065440
+    },
+    {
+      "rfilename": "mistral-7b-instruct-v0.2.Q8_0.gguf",
+      "size": 7695857952
+    }
+  ]
+}
