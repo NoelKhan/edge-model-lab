@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.." || exit 1
 OUT="${1:-.data/ci/live}"
 PY="${EML_PY:-.venv/bin/python}"
 MODEL="${EML_LIVE_MODEL:-mistral:7b-instruct}"
-export PYTHONPATH="$PWD/src" EML_DATA_DIR="$OUT/data"
+export PYTHONPATH="$PWD/src" EML_DATA_DIR="$OUT/data" PYTHONPYCACHEPREFIX="$PWD/.data/pycache"
 state=$("$PY" - "$MODEL" <<'PY'
 import sys
 from edge_model_lab.ollama import Client

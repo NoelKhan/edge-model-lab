@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from edge_model_lab import jobs, ollama
 from fakes import FakeOllama
 
@@ -77,3 +79,29 @@ def test_no_llm_flag_skips_client():
     t = FakeOllama(down=True)
     p = jobs.plan("summarise", client=ollama.Client(transport=t), use_llm=False)
     assert p.source == "keyword" and p.note is None and t.calls == []
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        '{"pipeline_tags": 5, "search_terms": []}',
+        '{"pipeline_tags": ["text-generation"], "search_terms": "instruct", "max_params_hint": Infinity}',
+        '{"pipeline_tags": null, "search_terms": {"a": 1}}',
+        "[1, 2, 3]",
+    ],
+)
+def test_llm_wrong_types_never_crash(reply):
+    p = jobs.plan("summarise call-sheets", client=_llm(reply))
+    assert "summarization" in p.pipeline_tags
+    assert all(len(t) > 1 for t in p.search_terms)
+
+
+def test_llm_string_terms_not_split_into_letters():
+    p = jobs.plan("summarise", client=_llm('{"pipeline_tags": ["text-generation"], "search_terms": "instruct"}'))
+    assert "i" not in p.search_terms
+
+
+@pytest.mark.parametrize("hint", ["true", "5", "-3", "1e400", '"3B"'])
+def test_llm_bad_hint_ignored(hint):
+    reply = '{"pipeline_tags": ["text-generation"], "search_terms": ["chat"], "max_params_hint": %s}' % hint
+    assert jobs.plan("summarise", client=_llm(reply)).max_params_hint is None

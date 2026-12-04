@@ -107,3 +107,15 @@ def test_run_records_hf_repo():
     c, _ = _client()
     r = bench.run(c, "hf.co/a/b:Q4_K_M", SUITE, clock=_clock(), poll_interval=0.01)
     assert (r.hf_repo, r.quant) == ("a/b", "Q4_K_M")
+
+
+def test_error_chunk_mid_stream_raises():
+    c, _ = _client(stream=[{"response": "hi"}, {"error": "model runner has unexpectedly stopped"}])
+    with pytest.raises(ollama.OllamaError, match="runner"):
+        bench.run(c, "m:1b", SUITE, clock=_clock(), poll_interval=0.01)
+
+
+def test_stream_without_done_raises():
+    c, _ = _client(stream=[{"response": "hi"}])
+    with pytest.raises(ollama.OllamaError, match="ended early"):
+        bench.run(c, "m:1b", SUITE, clock=_clock(), poll_interval=0.01)

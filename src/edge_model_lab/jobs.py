@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import dataclass, field
 from typing import List, Optional
@@ -93,6 +94,20 @@ def keyword_plan(text: str) -> SearchPlan:
     return SearchPlan(_dedupe(tags) or ["text-generation"], _dedupe(terms)[:3], _params_hint(text))
 
 
+def _str_list(v) -> List[str]:
+    """A list of strings from the model, or [] for anything else (a bare string is not split)."""
+    if not isinstance(v, list):
+        return []
+    return [x for x in v if isinstance(x, str)]
+
+
+def _hint(v) -> Optional[int]:
+    """A parameter-count hint only if it is a plausible finite number (10M..1T)."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        return None
+    return int(v) if 1e7 <= v <= 1e12 else None
+
+
 def _parse_llm(reply: str) -> Optional[dict]:
     try:
         d = json.loads(reply)
@@ -133,15 +148,15 @@ def plan(
     if d is None:
         base.note = "local model reply was not JSON; used the keyword plan"
         return base
-    llm_tags = [t for t in d.get("pipeline_tags") or [] if isinstance(t, str) and t in ALLOWED_TAGS]
-    llm_terms = [t.strip().lower() for t in d.get("search_terms") or [] if isinstance(t, str) and t.strip()]
-    hint = d.get("max_params_hint")
+    llm_tags = [t for t in _str_list(d.get("pipeline_tags")) if t in ALLOWED_TAGS]
+    llm_terms = [t.strip().lower() for t in _str_list(d.get("search_terms")) if len(t.strip()) > 1]
+    hint = _hint(d.get("max_params_hint"))
     if not llm_tags and not llm_terms:
         base.note = "local model gave no usable tags; used the keyword plan"
         return base
     return SearchPlan(
         pipeline_tags=_dedupe(base.pipeline_tags + llm_tags),
         search_terms=_dedupe(base.search_terms + llm_terms)[:3],
-        max_params_hint=base.max_params_hint or (int(hint) if isinstance(hint, (int, float)) and hint > 0 else None),
+        max_params_hint=base.max_params_hint or hint,
         source="keyword+llm",
     )

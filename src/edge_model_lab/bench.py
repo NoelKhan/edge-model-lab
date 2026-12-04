@@ -92,12 +92,16 @@ def _one(client: Client, model: str, prompt, clock: Callable[[], float]) -> Prom
     parts: List[str] = []
     final: dict = {}
     for chunk in client.generate(model, prompt.prompt, system=prompt.system, options=OPTIONS, stream=True, timeout=600):
+        if chunk.get("error"):
+            raise OllamaError("Ollama error during %s: %s" % (prompt.id, chunk["error"]))
         text = chunk.get("response") or ""
         if text and ttft is None:
             ttft = (clock() - start) * 1000
         parts.append(text)
         if chunk.get("done"):
             final = chunk
+    if not final:
+        raise OllamaError("stream for %s ended early (no done message)" % prompt.id)
     eval_count = int(final.get("eval_count") or 0)
     eval_ns = final.get("eval_duration") or 0
     tok_s = eval_count / (eval_ns / 1e9) if eval_ns else 0.0

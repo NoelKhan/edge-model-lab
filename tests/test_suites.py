@@ -36,6 +36,12 @@ def test_shipped_suites_load():
         {"name": "x", "prompts": [{"id": "a", "prompt": "p", "checks": [{"sparkle": 1}]}]},
         {"name": "x", "prompts": [{"id": "a", "prompt": "p", "checks": [{"max_words": 1, "regex": "a"}]}]},
         {"name": "x", "prompts": [{"id": "a", "prompt": "p"}, {"id": "a", "prompt": "q"}]},
+        {"name": "x", "prompts": [{"id": "a", "prompt": "p", "checks": [{"contains_any": "Paris"}]}]},
+        {"name": "x", "prompts": [{"id": "a", "prompt": "p", "checks": [{"not_contains": [1]}]}]},
+        {"name": "x", "prompts": [{"id": "a", "prompt": "p", "checks": [{"regex": "(unclosed"}]}]},
+        {"name": "x", "prompts": [{"id": "a", "prompt": "p", "checks": [{"max_words": "ten"}]}]},
+        {"name": "x", "prompts": [{"id": "a", "prompt": "p", "checks": [{"max_words": True}]}]},
+        {"name": "x", "prompts": [{"id": "a", "prompt": "p", "checks": [{"json_valid": "yes"}]}]},
     ],
 )
 def test_bad_suite_errors(tmp_path, bad):

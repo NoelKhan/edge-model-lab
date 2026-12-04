@@ -120,8 +120,8 @@ def score(
         s -= OVERSIZE_PENALTY
         reasons.append("%s params, larger than the %s asked for" % (_params(info.params), _params(int(limit))))
     if measured:
-        good = (measured.get("score") or 0) >= GOOD_MEASURED_SCORE
-        s += W_MEASURED if good else W_MEASURED * 0.3
+        if (measured.get("score") or 0) >= GOOD_MEASURED_SCORE:
+            s += W_MEASURED
         reasons.append(
             "benched: %d tok/s, score %.2f" % (round(measured.get("tok_s") or 0), measured.get("score") or 0)
         )

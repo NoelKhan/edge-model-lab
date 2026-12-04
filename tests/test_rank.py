@@ -82,3 +82,12 @@ def test_params_over_hint_penalised():
     mistral = [c for c in kept if c.info.repo_id.startswith("TheBloke")][0]
     assert any("larger than" in r for r in mistral.reasons)
     assert kept[-1] is mistral
+
+
+def test_low_measured_score_gets_no_bonus():
+    info = _infos(REPOS[:1])[0]
+    fr = rank.fit.best_file(info, devices.get("pi5-8gb"))
+    plain, _ = rank.score(info, fr, PLAN, devices.get("pi5-8gb"), None, NOW)
+    low, reasons = rank.score(info, fr, PLAN, devices.get("pi5-8gb"), {"tok_s": 10.0, "score": 0.4}, NOW)
+    assert low == plain
+    assert any("score 0.40" in r for r in reasons)

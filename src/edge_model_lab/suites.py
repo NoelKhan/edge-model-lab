@@ -32,6 +32,25 @@ class Suite:
     hash: str
 
 
+def _check_arg_problem(kind: str, arg) -> Optional[str]:
+    if kind in ("contains_any", "contains_all", "not_contains"):
+        if not isinstance(arg, list) or not arg or not all(isinstance(x, str) for x in arg):
+            return "needs a non-empty list of strings"
+    elif kind == "regex":
+        if not isinstance(arg, str):
+            return "needs a string"
+        try:
+            re.compile(arg)
+        except re.error as e:
+            return "bad regex (%s)" % e
+    elif kind == "max_words":
+        if isinstance(arg, bool) or not isinstance(arg, int) or arg < 1:
+            return "needs a positive whole number"
+    elif kind == "json_valid" and not isinstance(arg, bool):
+        return "needs true or false"
+    return None
+
+
 def load(path) -> Suite:
     path = Path(path)
     try:
@@ -53,6 +72,9 @@ def load(path) -> Suite:
                 raise SuiteError(
                     "%s: prompt %r has a bad check %r (one of %s per item)" % (path, p["id"], c, ", ".join(CHECKS))
                 )
+            problem = _check_arg_problem(*next(iter(c.items())))
+            if problem:
+                raise SuiteError("%s: prompt %r check %r: %s" % (path, p["id"], c, problem))
         prompts.append(Prompt(p["id"], p["prompt"], p.get("system"), checks))
     canon = json.dumps(d, sort_keys=True, separators=(",", ":"))
     return Suite(d["name"], d.get("description", ""), prompts, hashlib.sha256(canon.encode()).hexdigest()[:12])

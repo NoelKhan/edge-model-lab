@@ -271,3 +271,22 @@ def test_scout_json_notes_go_to_stderr(tmp_path, capsys):
     cap = capsys.readouterr()
     json.loads(cap.out)
     assert "searches failed" in cap.err
+
+
+def test_bench_stream_error_exit3_nothing_stored(tmp_path, capsys):
+    c = ollama.Client(
+        transport=FakeOllama(
+            {
+                ("GET", "/api/version"): {"version": "0.40.3"},
+                ("GET", "/api/tags"): {"models": [{"name": "m:1b"}]},
+                ("GET", "/api/ps"): {"models": []},
+                ("POST", "/api/generate"): lambda b: (
+                    [{"error": "out of memory"}] if b["stream"] else {"response": "OK"}
+                ),
+            }
+        )
+    )
+    s = _store(tmp_path)
+    rc = cli.main(["bench", "run", "--model", "m:1b", "--suite", SMOKE], client=c, store=s)
+    assert rc == 3 and "out of memory" in capsys.readouterr().err
+    assert s.best() == []
