@@ -39,3 +39,10 @@ def test_generate_stream_yields_chunks():
 def test_ps_lists_running_models():
     c = ollama.Client(transport=FakeOllama({("GET", "/api/ps"): {"models": [{"name": "m", "size": 5}]}}))
     assert c.ps() == [{"name": "m", "size": 5}]
+
+
+def test_client_refuses_non_http_base_url():
+    import pytest
+
+    with pytest.raises(ollama.OllamaError, match="http"):
+        ollama.Client("file:///etc")

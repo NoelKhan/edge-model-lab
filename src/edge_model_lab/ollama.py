@@ -29,7 +29,7 @@ def _urllib_transport(base_url: str) -> Transport:
             base_url + path, data=data, method=method, headers={"Content-Type": "application/json"}
         )
         try:
-            resp = urllib.request.urlopen(req, timeout=timeout)
+            resp = urllib.request.urlopen(req, timeout=timeout)  # nosec B310 - Client checks the scheme
         except urllib.error.HTTPError as e:
             detail = e.read().decode(errors="replace")[:200]
             raise OllamaError("Ollama returned %s for %s: %s" % (e.code, path, detail)) from e
@@ -53,6 +53,8 @@ def _urllib_transport(base_url: str) -> Transport:
 
 class Client:
     def __init__(self, base_url: str = DEFAULT_URL, transport: Optional[Transport] = None):
+        if not base_url.startswith(("http://", "https://")):
+            raise OllamaError("Ollama URL must be http(s), got %r" % base_url)
         self.base_url = base_url.rstrip("/")
         self.transport = transport or _urllib_transport(self.base_url)
 

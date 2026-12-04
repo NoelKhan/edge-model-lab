@@ -148,10 +148,12 @@ def parse_detail(d: dict) -> ModelInfo:
 
 
 def urllib_transport(url: str, timeout: float = 20.0) -> Any:
+    if not url.startswith(("https://", "http://")):
+        raise HubError("only http(s) Hub URLs are allowed, got %r" % url)
     req = urllib.request.Request(url, headers={"User-Agent": "edge-model-lab"})
     for attempt in (1, 2):
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec B310 - scheme checked above
                 return json.load(r)
         except urllib.error.HTTPError as e:
             if e.code == 429 and attempt == 1:
@@ -187,7 +189,7 @@ class Hub:
         self.stale_note: Optional[str] = None
 
     def _get(self, url: str) -> Any:
-        path = self.cache_dir / (hashlib.sha1(url.encode()).hexdigest() + ".json")
+        path = self.cache_dir / (hashlib.sha256(url.encode()).hexdigest() + ".json")
         cached = None
         if path.exists():
             try:

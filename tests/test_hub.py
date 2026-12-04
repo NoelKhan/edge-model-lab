@@ -144,3 +144,15 @@ def test_onnx_external_data_added_to_model_size():
 )
 def test_onnx_quant_labels(name, quant):
     assert hub.classify_file(name, []) == ("onnx", quant)
+
+
+def test_cache_files_use_sha256_names(hub_transport, tmp_path):
+    hub.Hub(transport=hub_transport, cache_dir=tmp_path).detail("Qwen/Qwen2.5-0.5B-Instruct-GGUF")
+    names = [f.stem for f in tmp_path.iterdir()]
+    assert names and all(len(n) == 64 for n in names)
+
+
+@pytest.mark.parametrize("url", ["file:///etc/passwd", "ftp://example.com/x"])
+def test_transport_refuses_non_http_urls(url):
+    with pytest.raises(hub.HubError, match="http"):
+        hub.urllib_transport(url)
