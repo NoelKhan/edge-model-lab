@@ -1,0 +1,49 @@
+from edge_model_lab import leaderboard
+from edge_model_lab.bench import PromptResult, RunResult
+
+
+def _run(model="m", score=0.5, tok=10.0, device="mac-m4-24gb", suite="smoke", hf_repo=None):
+    res = [PromptResult("p1", 100.0, tok, 20, "x", score, [])]
+    return RunResult(
+        model, device, suite, "h", res, tok, 100.0, 900.0, score, "0.40.3", hf_repo, None, "2026-12-04T10:00:00Z"
+    )
+
+
+def test_store_roundtrip_and_best(tmp_path):
+    s = leaderboard.Store(tmp_path / "lb.sqlite")
+    s.add(_run(score=0.5, tok=10))
+    s.add(_run(score=0.9, tok=5))
+    s.add(_run(score=0.9, tok=8))
+    s.add(_run(model="other", score=0.2))
+    rows = s.best()
+    assert [r["model"] for r in rows] == ["m", "other"]
+    assert rows[0]["score"] == 0.9 and rows[0]["tok_s"] == 8 and rows[0]["runs"] == 3
+
+
+def test_best_filters(tmp_path):
+    s = leaderboard.Store(tmp_path / "lb.sqlite")
+    s.add(_run(device="pi5-8gb"))
+    s.add(_run(suite="call-sheet"))
+    assert len(s.best(device="pi5-8gb")) == 1
+    assert s.best(suite="call-sheet")[0]["suite"] == "call-sheet"
+
+
+def test_results_stored(tmp_path):
+    s = leaderboard.Store(tmp_path / "lb.sqlite")
+    rid = s.add(_run())
+    assert s.results(rid)[0]["prompt_id"] == "p1"
+
+
+def test_measured_for_by_repo_and_name(tmp_path):
+    s = leaderboard.Store(tmp_path / "lb.sqlite")
+    s.add(_run(model="hf.co/a/b:Q4_K_M", hf_repo="a/b", score=0.8, tok=41))
+    s.add(_run(model="mistral:7b-instruct", score=0.7))
+    assert s.measured_for("mac-m4-24gb", "a/b")["tok_s"] == 41
+    assert s.measured_for("mac-m4-24gb", "mistral:7b-instruct")["score"] == 0.7
+    assert s.measured_for("pi5-8gb", "a/b") is None
+
+
+def test_default_path_in_data_dir(tmp_path, monkeypatch):
+    monkeypatch.setenv("EML_DATA_DIR", str(tmp_path))
+    leaderboard.Store().add(_run())
+    assert (tmp_path / "leaderboard.sqlite").exists()

@@ -1,0 +1,23 @@
+{
+  "name": "call-sheet",
+  "description": "Read a (made-up) film call sheet and answer what an actor needs to know.",
+  "prompts": [
+    {
+      "id": "my-call-time",
+      "system": "You answer questions about a film call sheet. Be brief and exact.",
+      "prompt": "CALL SHEET - \"Harbour Lights\" - Day 12 of 30\nGeneral crew call: 06:30\nLocation: Pier 9, Walsh Bay (unit base: Lot B, Hickson Rd)\nSunrise 05:41 / Sunset 20:02. Weather: 22C, wind 15 km/h.\nCAST\n1. MAYA - Dana Reyes - pickup 05:45 - H/MU 06:15 - on set 07:30\n2. TOM - Ari Cole - pickup 06:30 - H/MU 07:00 - on set 08:30\n5. DOCK WORKER - Sam Price - self drive - H/MU 09:00 - on set 10:00\nSCENES: 41 (EXT. PIER - DAWN), 42, 17pt\n\nI am playing TOM. When is my pickup and when do I need to be on set?",
+      "checks": [{ "contains_all": ["6:30", "8:30"] }, { "not_contains": ["05:45", "5:45"] }, { "max_words": 60 }]
+    },
+    {
+      "id": "summary-json",
+      "system": "You turn call sheets into JSON. Output JSON only.",
+      "prompt": "Call sheet: \"Harbour Lights\" Day 12. Crew call 06:30. Location Pier 9, Walsh Bay. Unit base Lot B, Hickson Rd. Scenes 41, 42, 17pt.\nReturn JSON with keys: crew_call, location, unit_base, scenes (list of strings).",
+      "checks": [{ "json_valid": true }, { "contains_all": ["06:30", "Pier 9", "Lot B", "41", "42"] }]
+    },
+    {
+      "id": "one-line",
+      "prompt": "Summarise this for a text message to a friend, in one sentence under 25 words: Tomorrow I'm shooting Harbour Lights at Pier 9 in Walsh Bay. Pickup is 6:30am, I'm on set at 8:30 and we should wrap around 6pm.",
+      "checks": [{ "max_words": 25 }, { "contains_any": ["Harbour Lights", "Pier 9", "shoot"] }]
+    }
+  ]
+}

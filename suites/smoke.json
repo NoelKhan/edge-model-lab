@@ -1,0 +1,21 @@
+{
+  "name": "smoke",
+  "description": "Three quick prompts: does the model follow simple instructions?",
+  "prompts": [
+    {
+      "id": "capital",
+      "prompt": "What is the capital of France? Answer with one word.",
+      "checks": [{ "contains_any": ["Paris"] }, { "max_words": 5 }]
+    },
+    {
+      "id": "arithmetic",
+      "prompt": "What is 17 + 25? Reply with the number only.",
+      "checks": [{ "regex": "\\b42\\b" }, { "max_words": 4 }]
+    },
+    {
+      "id": "json",
+      "prompt": "Return a JSON object with keys \"name\" (string) and \"age\" (number) for a 30-year-old called Sam. JSON only, no prose.",
+      "checks": [{ "json_valid": true }, { "contains_all": ["Sam", "30"] }]
+    }
+  ]
+}
