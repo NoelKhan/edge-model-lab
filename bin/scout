@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# scout: run edge-model-lab without installing it.
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PY="$ROOT/.venv/bin/python"; [ -x "$PY" ] || PY=python3
+export PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}" PYTHONPYCACHEPREFIX="$ROOT/.data/pycache"
+exec "$PY" -m edge_model_lab.cli scout "$@"

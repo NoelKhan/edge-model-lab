@@ -97,3 +97,50 @@ def test_stale_cache_used_when_offline(hub_transport, tmp_path):
 def test_offline_no_cache_raises(tmp_path):
     with pytest.raises(hub.HubError):
         hub.Hub(transport=_offline, cache_dir=tmp_path).detail("a/b")
+
+
+def test_truncated_response_retries_then_hub_error(monkeypatch):
+    import http.client
+
+    calls = []
+
+    def urlopen(req, timeout):
+        calls.append(1)
+        raise http.client.IncompleteRead(b"partial", 10)
+
+    monkeypatch.setattr(hub.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(hub.time, "sleep", lambda s: None)
+    with pytest.raises(hub.HubError):
+        hub.urllib_transport("https://huggingface.co/api/models/a/b")
+    assert len(calls) == 2
+
+
+def test_onnx_external_data_added_to_model_size():
+    files = hub.build_files(
+        [
+            {"rfilename": "onnx/decoder_model.onnx", "size": 1000},
+            {"rfilename": "onnx/decoder_model.onnx_data", "size": 3_000_000_000},
+            {"rfilename": "onnx/model_q4.onnx", "size": 174},
+            {"rfilename": "onnx/model.onnx.data", "size": 500},
+            {"rfilename": "onnx/model.onnx", "size": 10},
+        ],
+        [],
+    )
+    by_name = {f.name: f.size for f in files}
+    assert by_name == {"onnx/decoder_model.onnx": 3_000_001_000, "onnx/model_q4.onnx": 174, "onnx/model.onnx": 510}
+
+
+@pytest.mark.parametrize(
+    "name,quant",
+    [
+        ("onnx/model_fp16.onnx", "F16"),
+        ("onnx/model_int8.onnx", "INT8"),
+        ("onnx/model_quantized.onnx", "INT8"),
+        ("onnx/model_q4.onnx", "Q4"),
+        ("onnx/model_q4f16.onnx", "Q4F16"),
+        ("onnx/model_bnb4.onnx", "BNB4"),
+        ("onnx/model.onnx", None),
+    ],
+)
+def test_onnx_quant_labels(name, quant):
+    assert hub.classify_file(name, []) == ("onnx", quant)

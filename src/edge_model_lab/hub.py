@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import re
 import time
@@ -48,6 +49,16 @@ class ModelInfo:
 _QUANT = re.compile(
     r"(?<![A-Za-z0-9])(IQ\d_[A-Z]+|Q\d_K_[SML]|Q\d_K|Q\d_\d|BF16|FP16|F16|F32)(?![A-Za-z0-9])", re.IGNORECASE
 )
+_ONNX_QUANT = {
+    "fp16": "F16",
+    "int8": "INT8",
+    "uint8": "UINT8",
+    "quantized": "INT8",
+    "q4": "Q4",
+    "q4f16": "Q4F16",
+    "bnb4": "BNB4",
+}
+_ONNX_DATA = re.compile(r"^(.*\.onnx)(?:_data|\.data)(?:_\d+)?$", re.IGNORECASE)
 _SPLIT = re.compile(r"-\d{5}-of-\d{5}(?=\.gguf$)")
 
 
@@ -61,7 +72,9 @@ def classify_file(name: str, repo_tags: List[str]) -> Tuple[Optional[str], Optio
             q = "F16"
         return "gguf", q
     if lower.endswith(".onnx"):
-        return "onnx", None
+        stem = lower.rsplit("/", 1)[-1][: -len(".onnx")]
+        suffix = stem.rsplit("_", 1)[-1] if "_" in stem else ""
+        return "onnx", _ONNX_QUANT.get(suffix)
     if lower.endswith(".tflite"):
         return "tflite", None
     if lower.endswith(".safetensors") and "mlx" in repo_tags:
@@ -74,6 +87,13 @@ def build_files(siblings: List[dict], repo_tags: List[str]) -> List[FileInfo]:
     MLX safetensors shards are summed into one entry per folder."""
     out: dict = {}
     order: list = []
+    external: dict = {}
+    for s in siblings:
+        m = _ONNX_DATA.match(s.get("rfilename", ""))
+        if m:
+            size = s.get("size")
+            prev = external.get(m.group(1), 0)
+            external[m.group(1)] = None if prev is None or size is None else prev + size
     for s in siblings:
         name = s.get("rfilename", "")
         fmt, quant = classify_file(name, repo_tags)
@@ -92,6 +112,10 @@ def build_files(siblings: List[dict], repo_tags: List[str]) -> List[FileInfo]:
         else:
             out[key] = FileInfo(name=key[1] if fmt == "gguf" else name, size=size, fmt=fmt, quant=quant)
             order.append(key)
+    for key, f in out.items():
+        if f.fmt == "onnx" and f.name in external:
+            extra = external[f.name]
+            f.size = None if f.size is None or extra is None else f.size + extra
     return [out[k] for k in order]
 
 
@@ -134,7 +158,13 @@ def urllib_transport(url: str, timeout: float = 20.0) -> Any:
                 time.sleep(2)
                 continue
             raise HubError("HF Hub returned %s for %s" % (e.code, url)) from e
-        except (urllib.error.URLError, OSError, ValueError) as e:
+        except (http.client.HTTPException, ValueError) as e:
+            # truncated or garbled body: retry once, then give up
+            if attempt == 1:
+                time.sleep(1)
+                continue
+            raise HubError("HF Hub sent a broken response for %s: %r" % (url, e)) from e
+        except (urllib.error.URLError, OSError) as e:
             raise HubError("HF Hub unreachable: %s" % e) from e
     raise HubError("HF Hub rate limit (429) for %s" % url)
 
