@@ -127,3 +127,8 @@ def test_sweep_stores_size_on_disk_with_each_run(tmp_path):
     store = Store(tmp_path / "lb.sqlite")
     _sweep(client, store)
     assert [r["size_bytes"] for r in store.sweep_runs("sw")] == [100, 100]
+
+
+def test_parse_quants_rejects_labels_differing_only_in_case():
+    with pytest.raises(ValueError):
+        quantlab.parse_quants("Q4_K_M,q4_k_m")

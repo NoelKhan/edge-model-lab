@@ -101,11 +101,11 @@ Q3_K_M is the smallest quant within 5 points of F16: 73% less memory, 5.0 points
 
 | quant  | size   | memory saved | peak RAM | score | quality lost | tok/s | newly failing           |
 | ------ | ------ | ------------ | -------- | ----- | ------------ | ----- | ----------------------- |
-| F16    | 3.1 GB | 0%           | 3061 MB  | 0.93  | 0.0 pts      | 36.8  |                         |
-| Q8_0   | 1.6 GB | 47%          | 1681 MB  | 0.93  | 0.0 pts      | 66.4  |                         |
-| Q5_K_M | 1.1 GB | 64%          | 1184 MB  | 0.96  | -2.5 pts     | 88.0  |                         |
-| Q4_K_M | 1.0 GB | 68%          | 1051 MB  | 0.93  | 0.0 pts      | 100.2 |                         |
-| Q3_K_M | 0.8 GB | 73%          | 897 MB   | 0.88  | 5.0 pts      | 88.3  | translate, word-problem |
+| F16    | 3.1 GB | 0%           | 3061 MiB | 0.93  | 0.0 pts      | 36.8  |                         |
+| Q8_0   | 1.6 GB | 47%          | 1681 MiB | 0.93  | 0.0 pts      | 66.4  |                         |
+| Q5_K_M | 1.1 GB | 64%          | 1184 MiB | 0.96  | -2.5 pts     | 88.0  |                         |
+| Q4_K_M | 1.0 GB | 68%          | 1051 MiB | 0.93  | 0.0 pts      | 100.2 |                         |
+| Q3_K_M | 0.8 GB | 73%          | 897 MiB  | 0.88  | 5.0 pts      | 88.3  | translate, word-problem |
 
 For this 1.5B model Q4_K_M keeps F16's score at a third of the memory and 2.7x the speed;
 Q3_K_M is where it starts to slip. Each of the 20 prompts is worth 5 points, so one failed

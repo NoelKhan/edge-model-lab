@@ -45,7 +45,7 @@ def parse_quants(spec: str) -> List[Quant]:
         label, _, tag = (x.strip() for x in item.partition("="))
         if not label or ("=" in item and not tag):
             raise ValueError("bad quant %r in %r (use LABEL or LABEL=TAG, comma separated)" % (item.strip(), spec))
-        if label in [q.label for q in out]:
+        if label.lower() in [q.label.lower() for q in out]:
             raise ValueError("quant %s is listed twice" % label)
         out.append(Quant(label, tag or label))
     return out
@@ -243,12 +243,12 @@ HEAD = ["quant", "size", "memory saved", "peak RAM", "score", "quality lost", "t
 
 def _values(r: QuantRow) -> List[str]:
     if r.error:
-        return [r.label, "-", "-", "-", "-", "-", "-", "-", "failed: " + r.error]
+        return [r.label, "-", "-", "-", "-", "-", "-", "-", "failed: " + " ".join(r.error.split())]
     return [
         r.label,
         "-" if r.size_bytes is None else "%.1f GB" % (r.size_bytes / GB),
         _n(r.saved_pct, "%.0f%%"),
-        _n(r.peak_ram_mb, "%.0f MB"),
+        _n(r.peak_ram_mb, "%.0f MiB"),
         _n(r.score, "%.2f"),
         _n(r.lost_pts, "%.1f pts"),
         _n(r.tok_s),
@@ -294,13 +294,14 @@ def sweep_markdown(rows: List[QuantRow], meta: dict) -> str:
 def _svg(rows: List[QuantRow]) -> str:
     w, h, m = 640, 360, 50
     pts = [r for r in rows if r.saved_pct is not None and r.score is not None]
-    x = lambda v: m + (w - 2 * m) * max(0.0, min(v, 100.0)) / 100  # noqa: E731
+    lo = min([0.0] + [r.saved_pct for r in pts])  # a quant bigger than the baseline saves a negative amount
+    x = lambda v: m + (w - 2 * m) * (min(v, 100.0) - lo) / (100.0 - lo)  # noqa: E731
     y = lambda v: h - m - (h - 2 * m) * v  # noqa: E731
     e = html.escape
     parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" role="img">' % (w, h)]
     parts.append('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#888"/>' % (m, h - m, w - m, h - m))
     parts.append('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#888"/>' % (m, m, m, h - m))
-    for t in (0, 25, 50, 75, 100):
+    for t in ([round(lo)] if lo < 0 else []) + [0, 25, 50, 75, 100]:
         parts.append('<text x="%.0f" y="%d" font-size="11" text-anchor="middle">%d%%</text>' % (x(t), h - m + 16, t))
     for t in (0, 0.5, 1):
         parts.append('<text x="%d" y="%.0f" font-size="11" text-anchor="end">%.1f</text>' % (m - 6, y(t) + 4, t))

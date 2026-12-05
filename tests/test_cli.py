@@ -371,7 +371,30 @@ def test_sweep_report_unknown_id(tmp_path, capsys):
     assert rc == 1 and "no runs for sweep nope" in capsys.readouterr().err
 
 
-def test_sweep_report_lists_sweeps_without_id(tmp_path, capsys):
+def test_sweep_report_without_id_and_no_sweeps_is_not_an_error(tmp_path, capsys):
     store = _store(tmp_path)
     rc = cli.main(["bench", "sweep-report"], client=_down(), store=store)
-    assert rc == 1 and "no sweeps yet" in capsys.readouterr().err
+    assert rc == 0 and "no sweeps yet" in capsys.readouterr().out
+
+
+def test_sweep_report_unknown_baseline(tmp_path, capsys):
+    store = _store(tmp_path)
+    argv = ["bench", "sweep", "--repo", QREPO, "--quants", "F16=fp16,Q4_K_M", "--suite"]
+    argv += [str(PROJECT_ROOT / "suites" / "smoke.json")]
+    assert cli.main(argv, client=_sweep_client(SWEEP_INSTALLED), store=store) == 0
+    sweep = store.sweeps()[0]
+    capsys.readouterr()
+    rc = cli.main(["bench", "sweep-report", "--sweep", sweep, "--baseline", "Q8_0"], client=_down(), store=store)
+    err = capsys.readouterr().err
+    assert rc == 1 and "Q8_0" in err and "F16, Q4_K_M" in err
+
+
+def test_sweep_report_says_when_the_first_requested_quant_is_missing(tmp_path, capsys):
+    store = _store(tmp_path)
+    argv = ["bench", "sweep", "--repo", QREPO, "--quants", "F16=fp16,Q4_K_M", "--suite"]
+    argv += [str(PROJECT_ROOT / "suites" / "smoke.json")]
+    assert cli.main(argv, client=_sweep_client(SWEEP_INSTALLED), store=store) == 0
+    sweep = store.sweeps()[0]
+    capsys.readouterr()
+    rc = cli.main(["bench", "sweep-report", "--sweep", sweep], client=_down(), store=store)
+    assert rc == 0 and "compared with F16" in capsys.readouterr().out

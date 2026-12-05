@@ -108,3 +108,20 @@ def test_verdict_needs_sizes_when_baseline_size_missing():
     rows = quantlab.build_rows(RUNS, {"hf.co/a/b:Q8_0": 2 * GB, "hf.co/a/b:q3_k_m": GB})
     v = quantlab.verdict(rows)
     assert "0% less memory" not in v and "size" in v.lower()
+
+
+def test_markdown_row_survives_multiline_error():
+    md = quantlab.sweep_markdown(quantlab.build_rows(RUNS[:1], SIZES, failed={"Q8_0": "line one\nline two"}), META)
+    row = [line for line in md.splitlines() if line.startswith("| Q8_0 |")]
+    assert row and "line one line two" in row[0]
+
+
+def test_svg_places_quants_bigger_than_the_baseline_left_of_zero():
+    rows = quantlab.build_rows(RUNS, SIZES, baseline="Q8_0")  # F16 is -100% saved
+    svg = quantlab._svg(rows)
+    assert "-100%" in svg
+
+
+def test_peak_ram_column_says_mib():
+    md = quantlab.sweep_markdown(quantlab.build_rows(RUNS, SIZES), META)
+    assert "2000 MiB" in md and "2000 MB" not in md

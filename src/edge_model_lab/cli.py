@@ -357,14 +357,16 @@ def _bench_sweep(a, client: Client, store: Store) -> int:
 def _bench_sweep_report(a, client: Client, store: Store) -> int:
     if not a.sweep:
         ids = store.sweeps()
-        if not ids:
-            raise CliError("no sweeps yet; run: bin/bench sweep --suite suites/quant-quality.json --pull")
-        print("\n".join(ids))
+        print("\n".join(ids) if ids else "no sweeps yet; run: bin/bench sweep --suite suites/quant-quality.json --pull")
         return 0
     runs = store.sweep_runs(a.sweep)
     if not runs:
         raise CliError("no runs for sweep %s (list them with: bin/bench sweep-report)" % a.sweep)
+    labels = [r["quant"] or r["model"] for r in runs]
+    if a.baseline and a.baseline not in labels:
+        raise CliError("baseline %s is not in sweep %s (%s)" % (a.baseline, a.sweep, ", ".join(labels)))
     rows = quantlab.build_rows(runs, _sizes(client), a.baseline)
+    print("compared with %s" % (a.baseline or labels[0]))
     first = runs[0]
     meta = {"repo": first["hf_repo"], "suite": first["suite"], "device": first["device"], "sweep": a.sweep}
     print("report: %s" % _sweep_report(rows, meta, a.report))
