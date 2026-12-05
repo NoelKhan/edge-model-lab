@@ -29,18 +29,20 @@ class Store:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._conn() as c:
             c.executescript(SCHEMA)
+            if "sweep" not in [r[1] for r in c.execute("PRAGMA table_info(runs)")]:
+                c.execute("ALTER TABLE runs ADD COLUMN sweep TEXT")
 
     def _conn(self):
         c = sqlite3.connect(str(self.path))
         c.row_factory = sqlite3.Row
         return c
 
-    def add(self, run: RunResult, backend: str = "ollama") -> int:
+    def add(self, run: RunResult, backend: str = "ollama", sweep: Optional[str] = None) -> int:
         with self._conn() as c:
             cur = c.execute(
                 "INSERT INTO runs (ts, device, backend, model, hf_repo, quant, suite, suite_hash, prompts,"
-                " tok_s_median, ttft_ms_median, peak_ram_mb, score, ollama_version)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                " tok_s_median, ttft_ms_median, peak_ram_mb, score, ollama_version, sweep)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     run.started_at,
                     run.device,
@@ -56,6 +58,7 @@ class Store:
                     run.peak_ram_mb,
                     run.score,
                     run.ollama_version,
+                    sweep,
                 ),
             )
             rid = cur.lastrowid
@@ -71,6 +74,19 @@ class Store:
     def results(self, run_id: int) -> List[dict]:
         with self._conn() as c:
             return [dict(r) for r in c.execute("SELECT * FROM results WHERE run_id=?", (run_id,))]
+
+    def sweep_runs(self, sweep: str) -> List[dict]:
+        """Runs of one sweep in the order they ran, each with its per-prompt `results`."""
+        with self._conn() as c:
+            runs = [dict(r) for r in c.execute("SELECT * FROM runs WHERE sweep=? ORDER BY id", (sweep,))]
+            for r in runs:
+                r["results"] = [dict(x) for x in c.execute("SELECT * FROM results WHERE run_id=?", (r["id"],))]
+        return runs
+
+    def sweeps(self) -> List[str]:
+        with self._conn() as c:
+            q = "SELECT sweep FROM runs WHERE sweep IS NOT NULL GROUP BY sweep ORDER BY MIN(id)"
+            return [r[0] for r in c.execute(q)]
 
     def best(self, device: Optional[str] = None, suite: Optional[str] = None) -> List[dict]:
         """Best run per (model, device, suite): highest score, then tok/s. Sorted best first."""
