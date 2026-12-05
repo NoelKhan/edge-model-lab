@@ -26,7 +26,7 @@ EML_LIVE=1 EML_LIVE_MODEL="$MODEL" "$PY" -m pytest -q -p no:cacheprovider tests/
 bin/bench run --model "$MODEL" --suite suites/smoke.json || exit 1
 bin/bench leaderboard
 # Quantisation Lab: sweep one already-installed quant of the default repo (never pulls in CI).
-QREPO="${EML_LIVE_QREPO:-Qwen/Qwen2.5-1.5B-Instruct-GGUF}"
+QREPO="${EML_LIVE_QREPO:-bartowski/Qwen2.5-1.5B-Instruct-GGUF}"
 qtag=$("$PY" - "$QREPO" <<'PY'
 import sys
 from edge_model_lab.ollama import Client

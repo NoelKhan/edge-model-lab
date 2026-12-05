@@ -37,10 +37,11 @@ bin/bench sweep-report                                                   # list 
 bin/bench sweep-report --sweep <id> --report md                          # rebuild a report
 ```
 
-`bench sweep` defaults to `--repo Qwen/Qwen2.5-1.5B-Instruct-GGUF` and
-`--quants F16=fp16,Q8_0,Q5_K_M,Q4_K_M,Q3_K_M` (`LABEL=TAG` when the repo's file tag differs
-from the label you want in the report). Each quant is pulled as `hf.co/<repo>:<tag>` (only with
-`--pull`; about 8.8 GB for the default five), benched like `bench run`, and stored with a sweep
+`bench sweep` defaults to `--repo bartowski/Qwen2.5-1.5B-Instruct-GGUF` and
+`--quants F16,Q8_0,Q5_K_M,Q4_K_M,Q3_K_M` (`LABEL=TAG` when the Ollama tag differs from the
+label you want in the report). Pick a repo whose file names carry the quant: Qwen's own
+repo names its full-precision file `fp16`, which Ollama refuses to pull as a tag. Each quant is pulled as `hf.co/<repo>:<tag>` (only with
+`--pull`; about 7.7 GB for the default five), benched like `bench run`, and stored with a sweep
 id. The report compares each quant with the first one (or `--baseline`): size on disk (from
 Ollama), memory saved, peak RAM, score, quality lost in points, speed, and the prompts that
 started failing. The verdict names the smallest quant within 5 points of the baseline.

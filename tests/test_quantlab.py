@@ -12,10 +12,11 @@ SUITE = Suite("t", "", [Prompt("p1", "say hi", None, [{"contains_any": ["hi"]}])
 DONE = {"done": True, "eval_count": 10, "eval_duration": 1_000_000_000}
 
 
-def test_parse_quants_default():
+def test_defaults_point_at_one_repo_with_all_five_quants():
+    assert quantlab.DEFAULT_REPO == "bartowski/Qwen2.5-1.5B-Instruct-GGUF"
     qs = quantlab.parse_quants(quantlab.DEFAULT_QUANTS)
     assert [(q.label, q.tag) for q in qs] == [
-        ("F16", "fp16"),
+        ("F16", "F16"),
         ("Q8_0", "Q8_0"),
         ("Q5_K_M", "Q5_K_M"),
         ("Q4_K_M", "Q4_K_M"),

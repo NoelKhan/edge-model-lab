@@ -14,8 +14,9 @@ from .leaderboard import Store
 from .ollama import Client, OllamaError
 from .suites import Suite
 
-DEFAULT_REPO = "Qwen/Qwen2.5-1.5B-Instruct-GGUF"
-DEFAULT_QUANTS = "F16=fp16,Q8_0,Q5_K_M,Q4_K_M,Q3_K_M"
+# bartowski names every file by its quant (incl. f16); Qwen's own repo calls F16 "fp16", which Ollama won't pull.
+DEFAULT_REPO = "bartowski/Qwen2.5-1.5B-Instruct-GGUF"
+DEFAULT_QUANTS = "F16,Q8_0,Q5_K_M,Q4_K_M,Q3_K_M"
 THRESHOLD_PTS = 5.0
 GB = 1_000_000_000
 
@@ -27,7 +28,7 @@ class SweepError(Exception):
 @dataclass(frozen=True)
 class Quant:
     label: str  # what the report shows, e.g. F16
-    tag: str  # the Ollama tag in hf.co/<repo>:<tag>, e.g. fp16
+    tag: str  # the Ollama tag in hf.co/<repo>:<tag>, e.g. Q4_K_M
 
 
 @dataclass
@@ -38,7 +39,7 @@ class SweepOutcome:
 
 
 def parse_quants(spec: str) -> List[Quant]:
-    """`F16=fp16,Q8_0` -> [Quant("F16", "fp16"), Quant("Q8_0", "Q8_0")]."""
+    """`F16=f16,Q8_0` -> [Quant("F16", "f16"), Quant("Q8_0", "Q8_0")]."""
     out: List[Quant] = []
     for item in (spec or "").split(","):
         label, _, tag = (x.strip() for x in item.partition("="))
