@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 from typing import List, Optional
 
@@ -30,10 +31,16 @@ class Store:
         with self._conn() as c:
             c.executescript(SCHEMA)
 
+    @contextmanager
     def _conn(self):
+        """Commit on success, roll back on error, and always close."""
         c = sqlite3.connect(str(self.path))
         c.row_factory = sqlite3.Row
-        return c
+        try:
+            with c:
+                yield c
+        finally:
+            c.close()
 
     def add(self, run: RunResult, backend: str = "ollama") -> int:
         with self._conn() as c:
@@ -73,7 +80,8 @@ class Store:
             return [dict(r) for r in c.execute("SELECT * FROM results WHERE run_id=?", (run_id,))]
 
     def best(self, device: Optional[str] = None, suite: Optional[str] = None) -> List[dict]:
-        """Best run per (model, device, suite): highest score, then tok/s. Sorted best first."""
+        """Best run per (model, device, suite version): highest score, then tok/s. Sorted best first.
+        suite_label is the suite name, plus a short hash when that suite has been edited between runs."""
         q, args = "SELECT * FROM runs WHERE 1=1", []
         if device:
             q += " AND device=?"
@@ -84,7 +92,7 @@ class Store:
         groups: dict = {}
         with self._conn() as c:
             for r in c.execute(q, args):
-                key = (r["model"], r["device"], r["suite"])
+                key = (r["model"], r["device"], r["suite"], r["suite_hash"])
                 g = groups.setdefault(key, {"best": None, "runs": 0})
                 g["runs"] += 1
                 if g["best"] is None or (r["score"], r["tok_s_median"] or 0) > (
@@ -92,6 +100,9 @@ class Store:
                     g["best"]["tok_s_median"] or 0,
                 ):
                     g["best"] = r
+        versions: dict = {}
+        for _, _, suite, h in groups:
+            versions.setdefault(suite, set()).add(h)
         rows = []
         for g in groups.values():
             b = g["best"]
@@ -102,6 +113,10 @@ class Store:
                     "quant": b["quant"],
                     "device": b["device"],
                     "suite": b["suite"],
+                    "suite_hash": b["suite_hash"],
+                    "suite_label": (
+                        b["suite"] if len(versions[b["suite"]]) == 1 else "%s@%s" % (b["suite"], b["suite_hash"][:6])
+                    ),
                     "tok_s": b["tok_s_median"],
                     "ttft_ms": b["ttft_ms_median"],
                     "peak_ram_mb": b["peak_ram_mb"],

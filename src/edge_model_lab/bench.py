@@ -58,6 +58,7 @@ class _PeakRam:
 
     def __init__(self, client: Client, model: str, interval: float):
         self.client, self.model, self.interval = client, model, interval
+        self.names = {model} if ":" in model else {model, model + ":latest"}
         self.peak: Optional[int] = None
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._loop, daemon=True)
@@ -65,7 +66,7 @@ class _PeakRam:
     def sample(self):
         try:
             for m in self.client.ps():
-                if self.model in (m.get("name"), m.get("model")):
+                if self.names & {m.get("name"), m.get("model")}:
                     size = int(m.get("size") or 0)
                     self.peak = size if self.peak is None else max(self.peak, size)
         except (OllamaError, ValueError, TypeError):

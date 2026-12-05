@@ -119,3 +119,18 @@ def test_stream_without_done_raises():
     c, _ = _client(stream=[{"response": "hi"}])
     with pytest.raises(ollama.OllamaError, match="ended early"):
         bench.run(c, "m:1b", SUITE, clock=_clock(), poll_interval=0.01)
+
+
+def test_peak_ram_for_untagged_model_name():
+    def ps(_):
+        return {"models": [{"name": "m:latest", "model": "m:latest", "size": 3 * 1024**3}]}
+
+    t = FakeOllama(
+        {
+            ("GET", "/api/version"): {"version": "0.40.3"},
+            ("GET", "/api/ps"): ps,
+            ("POST", "/api/generate"): lambda body: list(STREAM) if body["stream"] else {"response": "OK"},
+        }
+    )
+    r = bench.run(ollama.Client(transport=t), "m", SUITE, clock=_clock(), poll_interval=0.01)
+    assert r.peak_ram_mb == pytest.approx(3072.0)

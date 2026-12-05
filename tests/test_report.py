@@ -66,3 +66,28 @@ def test_leaderboard_table_handles_missing_numbers():
     ]
     t = report.leaderboard_table(rows)
     assert "12.3" in t and "-" in t
+
+
+def test_html_report_includes_extra_notes():
+    html = report.shortlist_html(_cands()[:1], devices.get("pi5-8gb"), PLAN, notes=["using results cached at X"])
+    assert "cached at X" in html
+
+
+def test_leaderboard_shows_suite_version_when_suite_changed():
+    rows = [
+        {
+            "model": "m",
+            "device": "d",
+            "suite": "s",
+            "suite_label": "s@abc123",
+            "score": 1.0,
+            "tok_s": 1.0,
+            "ttft_ms": None,
+            "peak_ram_mb": None,
+            "runs": 1,
+            "quant": None,
+            "hf_repo": None,
+            "ts": "t",
+        }
+    ]
+    assert "s@abc123" in report.leaderboard_table(rows)

@@ -55,13 +55,19 @@ def _plan_line(plan: SearchPlan) -> str:
     return s
 
 
-def shortlist_markdown(cands: List[Candidate], device: Device, plan: SearchPlan, task: str = "") -> str:
+def _all_notes(plan: SearchPlan, notes: Optional[List[str]]) -> List[str]:
+    return [n for n in [plan.note] + list(notes or []) if n]
+
+
+def shortlist_markdown(
+    cands: List[Candidate], device: Device, plan: SearchPlan, task: str = "", notes: Optional[List[str]] = None
+) -> str:
     out = ["# Model Scout: %s" % device.name, ""]
     if task:
         out += ["Job: %s" % task, ""]
     out += [_plan_line(plan) + ".", ""]
-    if plan.note:
-        out += ["> %s" % plan.note, ""]
+    for n in _all_notes(plan, notes):
+        out += ["> %s" % n, ""]
     out += ["| " + " | ".join(SHORTLIST_HEAD) + " |", "|" + "---|" * len(SHORTLIST_HEAD)]
     for i, c in enumerate(cands, 1):
         out.append("| %d | %s |" % (i, " | ".join(v.replace("|", "/") for v in _row_values(c))))
@@ -85,14 +91,16 @@ def _page(title: str, body: str) -> str:
     )
 
 
-def shortlist_html(cands: List[Candidate], device: Device, plan: SearchPlan, task: str = "") -> str:
+def shortlist_html(
+    cands: List[Candidate], device: Device, plan: SearchPlan, task: str = "", notes: Optional[List[str]] = None
+) -> str:
     e = html.escape
     parts = ["<h1>Model Scout: %s</h1>" % e(device.name)]
     if task:
         parts.append("<p>Job: %s</p>" % e(task))
     parts.append("<p>%s.</p>" % e(_plan_line(plan)))
-    if plan.note:
-        parts.append('<p class="note">%s</p>' % e(plan.note))
+    for n in _all_notes(plan, notes):
+        parts.append('<p class="note">%s</p>' % e(n))
     parts.append("<table><tr>%s<th>why</th></tr>" % "".join("<th>%s</th>" % e(h) for h in SHORTLIST_HEAD))
     for i, c in enumerate(cands, 1):
         vals = [str(i)] + _row_values(c)
@@ -115,7 +123,7 @@ def _lb_values(r: dict) -> List[str]:
     return [
         r["model"],
         r["device"],
-        r["suite"],
+        r.get("suite_label") or r["suite"],
         _num(r["score"], "%.2f"),
         _num(r["tok_s"]),
         _num(r["ttft_ms"], "%.0f"),

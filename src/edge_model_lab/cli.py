@@ -196,7 +196,10 @@ def _scout_find(a, hub: Optional[Hub], client: Client, store: Store) -> int:
     _print_shortlist(kept, rejected if a.show_rejected else [], device, plan)
     if a.report:
         render = report.shortlist_markdown if a.report == "md" else report.shortlist_html
-        path = _write_report("scout-%s.%s" % (device.id, a.report), render(kept, device, plan, a.task))
+        path = _write_report(
+            "scout-%s.%s" % (device.id, a.report),
+            render(kept, device, plan, a.task, notes=[n for n in notes if n != plan.note]),
+        )
         print("\nreport: %s" % path)
     return 0
 

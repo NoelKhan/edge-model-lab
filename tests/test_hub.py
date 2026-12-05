@@ -156,3 +156,22 @@ def test_cache_files_use_sha256_names(hub_transport, tmp_path):
 def test_transport_refuses_non_http_urls(url):
     with pytest.raises(hub.HubError, match="http"):
         hub.urllib_transport(url)
+
+
+def test_cache_entry_without_timestamp_is_a_miss(hub_transport, tmp_path):
+    h = hub.Hub(transport=hub_transport, cache_dir=tmp_path)
+    h.detail("Qwen/Qwen2.5-0.5B-Instruct-GGUF")
+    for f in tmp_path.iterdir():
+        f.write_text(json.dumps({"data": {"broken": True}}))
+    info = hub.Hub(transport=hub_transport, cache_dir=tmp_path).detail("Qwen/Qwen2.5-0.5B-Instruct-GGUF")
+    assert info.params == 630167424 and len(hub_transport.calls) == 2
+
+
+def test_cache_entry_without_timestamp_not_used_offline(tmp_path):
+    import hashlib
+
+    h = hub.Hub(transport=_offline, cache_dir=tmp_path)
+    url = "https://huggingface.co/api/models/a/b?blobs=true"
+    (tmp_path / (hashlib.sha256(url.encode()).hexdigest() + ".json")).write_text('{"data": {"id": "a/b"}}')
+    with pytest.raises(hub.HubError):
+        h.detail("a/b")

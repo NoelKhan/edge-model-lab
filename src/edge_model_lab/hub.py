@@ -196,6 +196,10 @@ class Hub:
                 cached = json.loads(path.read_text())
             except ValueError:
                 cached = None
+            if not (
+                isinstance(cached, dict) and isinstance(cached.get("fetched_at"), (int, float)) and "data" in cached
+            ):
+                cached = None
         if cached and not self.refresh and time.time() - cached["fetched_at"] < self.ttl:
             return cached["data"]
         try:

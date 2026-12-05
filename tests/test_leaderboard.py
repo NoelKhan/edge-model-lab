@@ -1,3 +1,5 @@
+import pytest
+
 from edge_model_lab import leaderboard
 from edge_model_lab.bench import PromptResult, RunResult
 
@@ -47,3 +49,46 @@ def test_default_path_in_data_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("EML_DATA_DIR", str(tmp_path))
     leaderboard.Store().add(_run())
     assert (tmp_path / "leaderboard.sqlite").exists()
+
+
+def _hrun(hash_, score):
+    r = _run(score=score)
+    r.suite_hash = hash_
+    return r
+
+
+def test_edited_suite_versions_kept_apart(tmp_path):
+    s = leaderboard.Store(tmp_path / "lb.sqlite")
+    s.add(_hrun("aaaaaaaaaaaa", 0.9))
+    s.add(_hrun("bbbbbbbbbbbb", 0.4))
+    rows = s.best()
+    assert sorted(r["score"] for r in rows) == [0.4, 0.9]
+    assert {r["suite_label"] for r in rows} == {"smoke@aaaaaa", "smoke@bbbbbb"}
+
+
+def test_single_suite_version_label_is_plain(tmp_path):
+    s = leaderboard.Store(tmp_path / "lb.sqlite")
+    s.add(_run())
+    assert s.best()[0]["suite_label"] == "smoke"
+
+
+def test_connections_are_closed(tmp_path, monkeypatch):
+    import sqlite3
+
+    opened = []
+    real = sqlite3.connect
+
+    def tracking(*a, **k):
+        c = real(*a, **k)
+        opened.append(c)
+        return c
+
+    monkeypatch.setattr(leaderboard.sqlite3, "connect", tracking)
+    s = leaderboard.Store(tmp_path / "lb.sqlite")
+    rid = s.add(_run())
+    s.best()
+    s.results(rid)
+    assert opened
+    for c in opened:
+        with pytest.raises(sqlite3.ProgrammingError):
+            c.execute("SELECT 1")

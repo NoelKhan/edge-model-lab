@@ -290,3 +290,14 @@ def test_bench_stream_error_exit3_nothing_stored(tmp_path, capsys):
     rc = cli.main(["bench", "run", "--model", "m:1b", "--suite", SMOKE], client=c, store=s)
     assert rc == 3 and "out of memory" in capsys.readouterr().err
     assert s.best() == []
+
+
+def test_scout_report_includes_search_notes(tmp_path, capsys):
+    cli.main(
+        ["scout", "find", "--device", "pi5-8gb", "--task", "summarise", "--no-llm", "--report", "md"],
+        hub=_hub(tmp_path, FlakySearch()),
+        client=_down(),
+        store=_store(tmp_path),
+    )
+    path = capsys.readouterr().out.strip().split("report: ")[-1]
+    assert "searches failed" in open(path).read()
