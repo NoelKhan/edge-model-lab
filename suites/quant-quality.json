@@ -1,0 +1,114 @@
+{
+  "name": "quant-quality",
+  "description": "Twenty prompts with objective checks, from easy to tricky, to see where a quantised small model starts to slip.",
+  "prompts": [
+    {
+      "id": "capital-japan",
+      "prompt": "What is the capital of Japan? Answer with one word.",
+      "checks": [{ "contains_any": ["Tokyo"] }, { "max_words": 3 }]
+    },
+    {
+      "id": "planet-largest",
+      "prompt": "Which planet in our solar system is the largest? Reply with just the planet's name.",
+      "checks": [{ "contains_any": ["Jupiter"] }, { "max_words": 3 }]
+    },
+    {
+      "id": "author-hamlet",
+      "prompt": "Who wrote the play Hamlet? Reply with the author's full name only.",
+      "checks": [{ "contains_any": ["Shakespeare"] }, { "max_words": 4 }]
+    },
+    {
+      "id": "add-3digit",
+      "prompt": "What is 487 + 356? Reply with the number only.",
+      "checks": [{ "regex": "\\b843\\b" }, { "max_words": 3 }]
+    },
+    {
+      "id": "multiply",
+      "prompt": "What is 23 multiplied by 17? Reply with the number only.",
+      "checks": [{ "regex": "\\b391\\b" }, { "max_words": 3 }]
+    },
+    {
+      "id": "word-problem",
+      "prompt": "A call sheet says crew call is 06:45 and the first shot is 2 hours 30 minutes later. What time is the first shot? Reply in HH:MM 24-hour format only.",
+      "checks": [{ "regex": "\\b09:15\\b" }, { "max_words": 4 }]
+    },
+    {
+      "id": "percent",
+      "prompt": "A day rate of 400 dollars goes up by 15 percent. What is the new day rate in dollars? Reply with the number only.",
+      "checks": [{ "regex": "\\b460(\\.0+)?\\b" }, { "max_words": 4 }]
+    },
+    {
+      "id": "unit-km",
+      "prompt": "How many metres are in 3.5 kilometres? Reply with the number only.",
+      "checks": [{ "regex": "\\b3,?500(\\.0+)?\\b" }, { "max_words": 4 }]
+    },
+    {
+      "id": "json-person",
+      "prompt": "Return a JSON object with keys \"name\" (string), \"role\" (string) and \"days\" (number) for an actor called Ana Ruiz playing a nurse for 3 days. JSON only, no prose.",
+      "checks": [
+        { "json_valid": true },
+        { "contains_all": ["Ana Ruiz", "nurse", "3"] },
+        { "regex": "\"days\"\\s*:\\s*3\\b" }
+      ]
+    },
+    {
+      "id": "json-list",
+      "prompt": "Return a JSON array of the three primary colours of light, as lowercase strings. JSON only, no prose.",
+      "checks": [{ "json_valid": true }, { "contains_all": ["red", "green", "blue"] }, { "not_contains": ["yellow"] }]
+    },
+    {
+      "id": "extract-time",
+      "prompt": "Call sheet extract: \"Unit base: Pier 4 car park. Crew call 07:00. Cast call: Ana 08:30, Ben 09:15, Cleo 10:00. Wrap est. 19:00.\" What is Ben's call time? Reply with the time only.",
+      "checks": [{ "regex": "\\b09:15\\b" }, { "not_contains": ["08:30", "10:00"] }, { "max_words": 3 }]
+    },
+    {
+      "id": "extract-location",
+      "prompt": "Call sheet extract: \"Unit base: Pier 4 car park. Crew call 07:00. Cast call: Ana 08:30, Ben 09:15, Cleo 10:00. Wrap est. 19:00.\" Where is unit base? Reply with the location only.",
+      "checks": [{ "contains_all": ["Pier 4"] }, { "max_words": 6 }]
+    },
+    {
+      "id": "count-list",
+      "prompt": "How many names are in this list: Ana, Ben, Cleo, Dev, Eli? Reply with the number only.",
+      "checks": [{ "regex": "\\b(5|five)\\b" }, { "max_words": 3 }]
+    },
+    {
+      "id": "uppercase",
+      "prompt": "Rewrite this phrase in all capital letters and nothing else: quiet on set",
+      "checks": [{ "regex": "QUIET ON SET" }, { "not_contains": ["quiet on set"] }, { "max_words": 5 }]
+    },
+    {
+      "id": "three-bullets",
+      "prompt": "List exactly three items an actor should bring to a self-tape, as a bulleted list using '- ' at the start of each line. No other text.",
+      "checks": [{ "regex": "^\\s*[-*] .+\\n\\s*[-*] .+\\n\\s*[-*] .+\\s*$" }, { "max_words": 40 }]
+    },
+    {
+      "id": "yes-no-logic",
+      "prompt": "All gaffers on this crew are electricians. Sam is a gaffer on this crew. Is Sam an electrician? Answer yes or no only.",
+      "checks": [{ "regex": "^\\W*yes\\b" }, { "max_words": 3 }]
+    },
+    {
+      "id": "sequence",
+      "prompt": "What number comes next: 2, 4, 8, 16, ? Reply with the number only.",
+      "checks": [{ "regex": "\\b32\\b" }, { "max_words": 3 }]
+    },
+    {
+      "id": "odd-one-out",
+      "prompt": "Which word is the odd one out: apple, banana, carrot, cherry? Reply with the word only.",
+      "checks": [{ "contains_any": ["carrot"] }, { "not_contains": ["apple", "banana", "cherry"] }, { "max_words": 3 }]
+    },
+    {
+      "id": "translate",
+      "prompt": "Translate 'good morning' into French. Reply with the French words only.",
+      "checks": [{ "contains_any": ["bonjour"] }, { "max_words": 4 }]
+    },
+    {
+      "id": "no-invent",
+      "prompt": "Call sheet extract: \"Cast call: Ana 08:30, Ben 09:15.\" What is Cleo's call time? If it is not in the extract, reply exactly: not listed",
+      "checks": [
+        { "contains_any": ["not listed"] },
+        { "not_contains": ["10:00", "08:30", "09:15"] },
+        { "max_words": 5 }
+      ]
+    }
+  ]
+}

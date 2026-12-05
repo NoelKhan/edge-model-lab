@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import List, Optional
 
-from . import devices, fit, jobs, rank, report
+from . import devices, fit, jobs, quantlab, rank, report
 from . import bench as bench_mod
 from . import suites as suites_mod
 from .devices import GIB
@@ -59,6 +59,20 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--cold", action="store_true", help="skip the warm-up generate")
     r.add_argument("--pull", action="store_true", help="download the model into Ollama's store if missing")
     r.add_argument("--hf-repo", help="HF repo this model came from (links it to Scout results)")
+    sw = b.add_parser("sweep", help="bench one model at several quantisations and chart quality vs memory")
+    sw.add_argument("--repo", default=quantlab.DEFAULT_REPO, help="HF GGUF repo (default %(default)s)")
+    sw.add_argument("--suite", required=True, help="path to a suite JSON file")
+    sw.add_argument("--quants", default=quantlab.DEFAULT_QUANTS, help="LABEL[=TAG],... (default %(default)s)")
+    sw.add_argument("--baseline", help="quant label to compare with (default: the first)")
+    sw.add_argument("--device", default="mac-m4-24gb")
+    sw.add_argument("--repeats", type=int, default=1)
+    sw.add_argument("--cold", action="store_true", help="skip the warm-up generate")
+    sw.add_argument("--pull", action="store_true", help="download missing quants into Ollama's store (~/.ollama)")
+    sw.add_argument("--report", choices=["md", "html"], default="md")
+    sr = b.add_parser("sweep-report", help="rebuild a sweep's report from the leaderboard")
+    sr.add_argument("--sweep", help="sweep id (printed by `bench sweep`); omit to list sweeps")
+    sr.add_argument("--baseline", help="quant label to compare with (default: the first)")
+    sr.add_argument("--report", choices=["md", "html"], default="md")
     lb = b.add_parser("leaderboard", help="best run per model, device and suite")
     lb.add_argument("--device")
     lb.add_argument("--suite")
@@ -285,6 +299,78 @@ def _bench_run(a, client: Client, store: Store) -> int:
     return 0
 
 
+def _sizes(client: Client) -> dict:
+    try:
+        return {m["name"]: int(m.get("size") or 0) for m in client.models()}
+    except OllamaError:
+        return {}
+
+
+def _sweep_report(rows, meta: dict, fmt: str) -> Path:
+    text = quantlab.sweep_html(rows, meta) if fmt == "html" else quantlab.sweep_markdown(rows, meta)
+    return _write_report("sweep-%s.%s" % (meta["sweep"], fmt), text)
+
+
+def _sweep_setup(a):
+    try:
+        quants = quantlab.parse_quants(a.quants)
+        suite = suites_mod.load(a.suite)
+    except ValueError as e:  # SuiteError is a ValueError
+        raise CliError(str(e))
+    if a.baseline and a.baseline not in [q.label for q in quants]:
+        raise CliError("baseline %s is not one of the quants (%s)" % (a.baseline, ", ".join(q.label for q in quants)))
+    return quants, suite
+
+
+def _bench_sweep(a, client: Client, store: Store) -> int:
+    quants, suite = _sweep_setup(a)
+    if not client.available():
+        raise CliError("Ollama isn't answering at %s; start it with `ollama serve`" % client.base_url, 3)
+    sweep = quantlab.sweep_id(a.repo, datetime.utcnow())
+    print("sweep %s: %s, %d quants, suite %s" % (sweep, a.repo, len(quants), suite.name))
+    try:
+        outcomes = quantlab.run_sweep(
+            client,
+            store,
+            a.repo,
+            quants,
+            suite,
+            sweep=sweep,
+            device_id=a.device,
+            repeats=a.repeats,
+            cold=a.cold,
+            pull=a.pull,
+        )
+    except quantlab.SweepError as e:
+        raise CliError(str(e))
+    failed = {o.quant.label: o.error for o in outcomes if o.error}
+    rows = quantlab.build_rows(
+        store.sweep_runs(sweep), _sizes(client), a.baseline, failed=failed, order=[q.label for q in quants]
+    )
+    meta = {"repo": a.repo, "suite": suite.name, "device": a.device, "sweep": sweep}
+    print(quantlab.verdict(rows))
+    print("rebuild later with: bin/bench sweep-report --sweep %s" % sweep)
+    print("report: %s" % _sweep_report(rows, meta, a.report))
+    return 0 if len(failed) < len(outcomes) else 1
+
+
+def _bench_sweep_report(a, client: Client, store: Store) -> int:
+    if not a.sweep:
+        ids = store.sweeps()
+        if not ids:
+            raise CliError("no sweeps yet; run: bin/bench sweep --suite suites/quant-quality.json --pull")
+        print("\n".join(ids))
+        return 0
+    runs = store.sweep_runs(a.sweep)
+    if not runs:
+        raise CliError("no runs for sweep %s (list them with: bin/bench sweep-report)" % a.sweep)
+    rows = quantlab.build_rows(runs, _sizes(client), a.baseline)
+    first = runs[0]
+    meta = {"repo": first["hf_repo"], "suite": first["suite"], "device": first["device"], "sweep": a.sweep}
+    print("report: %s" % _sweep_report(rows, meta, a.report))
+    return 0
+
+
 def _leaderboard(a, store: Store) -> int:
     rows = store.best(device=a.device, suite=a.suite)
     if not rows:
@@ -321,6 +407,10 @@ def main(
             return _scout_find(a, hub, client, store)
         if a.cmd == "run":
             return _bench_run(a, client, store)
+        if a.cmd == "sweep":
+            return _bench_sweep(a, client, store)
+        if a.cmd == "sweep-report":
+            return _bench_sweep_report(a, client, store)
         return _leaderboard(a, store)
     except CliError as e:
         print("error: %s" % e, file=sys.stderr)

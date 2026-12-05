@@ -7,6 +7,9 @@ Find small models that fit your hardware, then measure them on it.
   ranked shortlist with the reasons. When Ollama is running, a local model helps turn
   the job text into search terms and writes a one-line summary per pick. Sizes,
   licences and parameter counts always come from Hub metadata, never from the model.
+- **Quantisation Lab** — benches one model at several quantisations (F16, Q8_0, Q5_K_M,
+  Q4_K_M, Q3_K_M by default) with Edge Bench, into the same leaderboard, and charts quality
+  lost against memory saved. Answers "how small can it get before it gets dumb?".
 - **Edge Bench** — runs a prompt suite against an Ollama model and records tokens/s,
   first-token latency, peak RAM and a pass rate into a local SQLite leaderboard.
   Scout reads it back: models you have benched on a device rank higher and show
@@ -28,7 +31,20 @@ bin/scout find --device pi5-4gb --task "transcribe self-tapes" --report html
 bin/bench run --model mistral:7b-instruct --suite suites/call-sheet.json
 bin/bench run --model hf.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF:Q4_K_M --suite suites/smoke.json --pull
 bin/bench leaderboard --format md
+
+bin/bench sweep --suite suites/quant-quality.json --pull --report html   # Quantisation Lab
+bin/bench sweep-report                                                   # list sweeps
+bin/bench sweep-report --sweep <id> --report md                          # rebuild a report
 ```
+
+`bench sweep` defaults to `--repo Qwen/Qwen2.5-1.5B-Instruct-GGUF` and
+`--quants F16=fp16,Q8_0,Q5_K_M,Q4_K_M,Q3_K_M` (`LABEL=TAG` when the repo's file tag differs
+from the label you want in the report). Each quant is pulled as `hf.co/<repo>:<tag>` (only with
+`--pull`; about 8.8 GB for the default five), benched like `bench run`, and stored with a sweep
+id. The report compares each quant with the first one (or `--baseline`): size on disk (from
+Ollama), memory saved, peak RAM, score, quality lost in points, speed, and the prompts that
+started failing. The verdict names the smallest quant within 5 points of the baseline.
+Design: [`docs/superpowers/specs/2026-12-05-quantisation-lab-design.md`](../docs/superpowers/specs/2026-12-05-quantisation-lab-design.md).
 
 Useful flags: `--no-llm` (keyword plan only), `--any-license` / `--license mit`,
 `--allow-gated`, `--refresh` (skip the 24 h Hub cache), `--debug` (tracebacks).

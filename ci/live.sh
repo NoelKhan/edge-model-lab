@@ -25,3 +25,17 @@ esac
 EML_LIVE=1 EML_LIVE_MODEL="$MODEL" "$PY" -m pytest -q -p no:cacheprovider tests/test_live.py || exit 1
 bin/bench run --model "$MODEL" --suite suites/smoke.json || exit 1
 bin/bench leaderboard
+# Quantisation Lab: sweep one already-installed quant of the default repo (never pulls in CI).
+QREPO="${EML_LIVE_QREPO:-Qwen/Qwen2.5-1.5B-Instruct-GGUF}"
+qtag=$("$PY" - "$QREPO" <<'PY'
+import sys
+from edge_model_lab.ollama import Client
+prefix = "hf.co/%s:" % sys.argv[1].lower()
+print(next((n.split(":")[-1] for n in Client().tags() if n.lower().startswith(prefix)), ""))
+PY
+)
+if [ -z "$qtag" ]; then
+  echo "note: no hf.co/$QREPO quant installed; skipping the sweep check"
+else
+  bin/bench sweep --repo "$QREPO" --quants "$qtag" --suite suites/smoke.json || exit 1
+fi
