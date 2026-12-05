@@ -62,6 +62,13 @@ _ONNX_DATA = re.compile(r"^(.*\.onnx)(?:_data|\.data)(?:_\d+)?$", re.IGNORECASE)
 _SPLIT = re.compile(r"-\d{5}-of-\d{5}(?=\.gguf$)")
 
 
+def ollama_pullable(name: str) -> bool:
+    """False for GGUF files whose precision is spelled `fp16`: Hugging Face's Ollama endpoint
+    refuses `fp16` as a tag and `F16` doesn't match the file, so there is no `hf.co/` ref for them."""
+    m = _QUANT.search(_SPLIT.sub("", name).rsplit("/", 1)[-1])
+    return not (m and m.group(1).upper() == "FP16")
+
+
 def classify_file(name: str, repo_tags: List[str]) -> Tuple[Optional[str], Optional[str]]:
     """(format, quant) for a repo file, or (None, None) if it isn't a model file we use."""
     lower = name.lower()

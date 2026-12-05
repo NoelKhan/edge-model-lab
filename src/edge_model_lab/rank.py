@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Callable, Iterable, List, Optional, Set, Tuple
 
-from . import fit
+from . import fit, hub
 from .devices import Device
 from .hub import ModelInfo
 from .jobs import SearchPlan
@@ -44,8 +44,9 @@ class Candidate:
 
     @property
     def ollama_ref(self) -> Optional[str]:
-        if self.fit.file.fmt == "gguf" and self.fit.file.quant:
-            return "hf.co/%s:%s" % (self.info.repo_id, self.fit.file.quant)
+        f = self.fit.file
+        if f.fmt == "gguf" and f.quant and hub.ollama_pullable(f.name):
+            return "hf.co/%s:%s" % (self.info.repo_id, f.quant)
         return None
 
 

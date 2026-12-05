@@ -91,3 +91,21 @@ def test_low_measured_score_gets_no_bonus():
     low, reasons = rank.score(info, fr, PLAN, devices.get("pi5-8gb"), {"tok_s": 10.0, "score": 0.4}, NOW)
     assert low == plain
     assert any("score 0.40" in r for r in reasons)
+
+
+def _cand(filename, quant):
+    from edge_model_lab import fit
+    from edge_model_lab.hub import FileInfo, ModelInfo
+
+    info = ModelInfo("org/Repo-GGUF", "text-generation", "apache-2.0", False, 1, None, None)
+    return rank.Candidate(info, fit.FitResult(FileInfo(filename, 1, "gguf", quant), 1, 0.5), 50.0)
+
+
+def test_ollama_ref_uses_the_quant_tag():
+    assert _cand("Repo-f16.gguf", "F16").ollama_ref == "hf.co/org/Repo-GGUF:F16"
+    assert _cand("repo-q4_k_m.gguf", "Q4_K_M").ollama_ref == "hf.co/org/Repo-GGUF:Q4_K_M"
+
+
+def test_no_ollama_ref_for_files_spelled_fp16():
+    # Hugging Face's Ollama endpoint refuses `fp16` as a tag and `F16` doesn't match the file.
+    assert _cand("qwen2.5-1.5b-instruct-fp16.gguf", "F16").ollama_ref is None
