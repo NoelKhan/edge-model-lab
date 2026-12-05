@@ -91,3 +91,20 @@ def test_html_report_has_svg_and_escapes():
     for label in ("F16", "Q8_0", "Q3_K_M"):
         assert label in page
     assert "a/&lt;b&gt;" in page and "x&lt;y" in page and "<b>" not in page
+
+
+def test_build_rows_prefers_size_stored_on_the_run():
+    runs = [dict(RUNS[0], size_bytes=4 * GB), dict(RUNS[1], size_bytes=GB)]
+    rows = quantlab.build_rows(runs, {})
+    assert rows[1].size_bytes == GB and rows[1].saved_pct == 75.0
+
+
+def test_verdict_needs_sizes_when_none_known():
+    rows = quantlab.build_rows(RUNS, {})
+    assert "size" in quantlab.verdict(rows).lower() and "only F16" not in quantlab.verdict(rows)
+
+
+def test_verdict_needs_sizes_when_baseline_size_missing():
+    rows = quantlab.build_rows(RUNS, {"hf.co/a/b:Q8_0": 2 * GB, "hf.co/a/b:q3_k_m": GB})
+    v = quantlab.verdict(rows)
+    assert "0% less memory" not in v and "size" in v.lower()

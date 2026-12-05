@@ -64,6 +64,15 @@ def _installed(names: List[str], model: str) -> bool:
     return model.lower() in {n.lower() for n in names}
 
 
+def _size_on_disk(client: Client, model: str) -> Optional[int]:
+    try:
+        return next(
+            (int(m.get("size") or 0) or None for m in client.models() if m["name"].lower() == model.lower()), None
+        )
+    except OllamaError:
+        return None
+
+
 def _pull(client: Client, model: str, log: Callable[[str], None]) -> None:
     last = None
     for ev in client.pull(model):
@@ -114,6 +123,7 @@ def run_sweep(
             outcomes.append(SweepOutcome(q, None, str(e)))
             continue
         run.quant = q.label
+        run.size_bytes = _size_on_disk(client, model)
         rid = store.add(run, sweep=sweep)
         log("  run %d: score %.2f, %.1f tok/s" % (rid, run.score, run.tok_s_median))
         outcomes.append(SweepOutcome(q, rid, None))
@@ -176,7 +186,7 @@ def build_rows(
         row = QuantRow(
             label=run["quant"] or run["model"],
             model=run["model"],
-            size_bytes=size_of.get(run["model"].lower()),
+            size_bytes=run.get("size_bytes") or size_of.get(run["model"].lower()),
             peak_ram_mb=run["peak_ram_mb"],
             score=run["score"],
             tok_s=run["tok_s_median"],
@@ -203,9 +213,12 @@ def verdict(rows: List[QuantRow]) -> str:
     base = _baseline(rows)
     if base is None:
         return "No baseline run, so no verdict."
-    ok = [r for r in rows if r.lost_pts is not None and r.lost_pts <= THRESHOLD_PTS and r.size_bytes]
+    sized = [r for r in rows if r.saved_pct is not None and not r.is_baseline]
+    if not sized:
+        return "No size data for %s and the other quants, so no verdict (sizes come from Ollama)." % base.label
+    ok = [r for r in sized if r.lost_pts <= THRESHOLD_PTS]
     best = min(ok, key=lambda r: r.size_bytes) if ok else None
-    if best is None or best is base:
+    if best is None or best.saved_pct <= 0:
         return "Nothing smaller stays within %g points of %s: only %s keeps its quality." % (
             THRESHOLD_PTS,
             base.label,
@@ -215,7 +228,7 @@ def verdict(rows: List[QuantRow]) -> str:
         best.label,
         THRESHOLD_PTS,
         base.label,
-        best.saved_pct or 0,
+        best.saved_pct,
         best.lost_pts,
     )
 

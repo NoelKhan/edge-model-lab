@@ -119,3 +119,10 @@ def test_sweep_bench_error_is_recorded_and_sweep_continues(tmp_path):
     assert "model crashed" in out[0].error
     assert out[1].error is None
     assert [r["quant"] for r in store.sweep_runs("sw")] == ["Q4_K_M"]
+
+
+def test_sweep_stores_size_on_disk_with_each_run(tmp_path):
+    client, _ = _client(NAMES)
+    store = Store(tmp_path / "lb.sqlite")
+    _sweep(client, store)
+    assert [r["size_bytes"] for r in store.sweep_runs("sw")] == [100, 100]

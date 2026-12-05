@@ -43,6 +43,7 @@ class RunResult:
     hf_repo: Optional[str]
     quant: Optional[str]
     started_at: str
+    size_bytes: Optional[int] = None  # size on disk, when known (set by the quant sweep)
 
 
 def hf_repo_from_model(name: str) -> Tuple[Optional[str], Optional[str]]:
@@ -65,7 +66,7 @@ class _PeakRam:
     def sample(self):
         try:
             for m in self.client.ps():
-                if self.model in (m.get("name"), m.get("model")):
+                if self.model.lower() in (str(m.get("name")).lower(), str(m.get("model")).lower()):
                     size = int(m.get("size") or 0)
                     self.peak = size if self.peak is None else max(self.peak, size)
         except (OllamaError, ValueError, TypeError):

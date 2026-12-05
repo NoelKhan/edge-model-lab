@@ -29,8 +29,10 @@ class Store:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._conn() as c:
             c.executescript(SCHEMA)
-            if "sweep" not in [r[1] for r in c.execute("PRAGMA table_info(runs)")]:
-                c.execute("ALTER TABLE runs ADD COLUMN sweep TEXT")
+            have = [r[1] for r in c.execute("PRAGMA table_info(runs)")]
+            for col, kind in (("sweep", "TEXT"), ("size_bytes", "INTEGER")):
+                if col not in have:
+                    c.execute("ALTER TABLE runs ADD COLUMN %s %s" % (col, kind))  # nosec B608 - fixed names
 
     def _conn(self):
         c = sqlite3.connect(str(self.path))
@@ -41,8 +43,8 @@ class Store:
         with self._conn() as c:
             cur = c.execute(
                 "INSERT INTO runs (ts, device, backend, model, hf_repo, quant, suite, suite_hash, prompts,"
-                " tok_s_median, ttft_ms_median, peak_ram_mb, score, ollama_version, sweep)"
-                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                " tok_s_median, ttft_ms_median, peak_ram_mb, score, ollama_version, sweep,"
+                " size_bytes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     run.started_at,
                     run.device,
@@ -59,6 +61,7 @@ class Store:
                     run.score,
                     run.ollama_version,
                     sweep,
+                    run.size_bytes,
                 ),
             )
             rid = cur.lastrowid
