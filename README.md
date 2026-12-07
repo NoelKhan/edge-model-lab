@@ -126,3 +126,11 @@ Cloud CI runs **only on demand**: `scripts/cloud-ci.sh [--ref <branch>] [--yes]`
 dispatches `.github/workflows/edge-model-lab-ci.yml` (`workflow_dispatch` only), shows an
 estimate first, watches the run and downloads the report. Pushes never start it, and
 Projects CI skips this folder.
+
+## Contributing
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the local checks and good first areas, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). This project is developed in the maintainer's Self-made monorepo and published here; references to `scripts/ci/` or root `.github/workflows/` point to that monorepo.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
