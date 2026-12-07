@@ -7,6 +7,9 @@ Find small models that fit your hardware, then measure them on it.
   ranked shortlist with the reasons. When Ollama is running, a local model helps turn
   the job text into search terms and writes a one-line summary per pick. Sizes,
   licences and parameter counts always come from Hub metadata, never from the model.
+- **Quantisation Lab** — benches one model at several quantisations (F16, Q8_0, Q5_K_M,
+  Q4_K_M, Q3_K_M by default) with Edge Bench, into the same leaderboard, and charts quality
+  lost against memory saved. Answers "how small can it get before it gets dumb?".
 - **Edge Bench** — runs a prompt suite against an Ollama model and records tokens/s,
   first-token latency, peak RAM and a pass rate into a local SQLite leaderboard.
   Scout reads it back: models you have benched on a device rank higher and show
@@ -28,7 +31,21 @@ bin/scout find --device pi5-4gb --task "transcribe self-tapes" --report html
 bin/bench run --model mistral:7b-instruct --suite suites/call-sheet.json
 bin/bench run --model hf.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF:Q4_K_M --suite suites/smoke.json --pull
 bin/bench leaderboard --format md
+
+bin/bench sweep --suite suites/quant-quality.json --pull --report html   # Quantisation Lab
+bin/bench sweep-report                                                   # list sweeps
+bin/bench sweep-report --sweep <id> --report md                          # rebuild a report
 ```
+
+`bench sweep` defaults to `--repo bartowski/Qwen2.5-1.5B-Instruct-GGUF` and
+`--quants F16,Q8_0,Q5_K_M,Q4_K_M,Q3_K_M` (`LABEL=TAG` when the Ollama tag differs from the
+label you want in the report). Pick a repo whose file names carry the quant: Qwen's own
+repo names its full-precision file `fp16`, which Ollama refuses to pull as a tag. Each quant is pulled as `hf.co/<repo>:<tag>` (only with
+`--pull`; about 7.7 GB for the default five), benched like `bench run`, and stored with a sweep
+id. The report compares each quant with the first one (or `--baseline`): size on disk (from
+Ollama), memory saved, peak RAM, score, quality lost in points, speed, and the prompts that
+started failing. The verdict names the smallest quant within 5 points of the baseline.
+Design: [`docs/superpowers/specs/2026-12-05-quantisation-lab-design.md`](../docs/superpowers/specs/2026-12-05-quantisation-lab-design.md).
 
 Useful flags: `--no-llm` (keyword plan only), `--any-license` / `--license mit`,
 `--allow-gated`, `--refresh` (skip the 24 h Hub cache), `--debug` (tracebacks).
@@ -74,6 +91,25 @@ $ bin/scout find --device pi5-8gb --task "summarise call sheets" --no-llm --top 
 4  Qwen/Qwen2.5-1.5B-Instruct-GGUF       Q4_K_M  1.8B    1.7 GB   apache-2.0  72.7
 5  XHToken/Spark-X2.6-4B-GGUF            Q4_K_M  4.4B    4.5 GB   apache-2.0  71.3
 ```
+
+## Example: Quantisation Lab (M4, 2026-12-05)
+
+```
+$ bin/bench sweep --suite suites/quant-quality.json --pull --report html
+Q3_K_M is the smallest quant within 5 points of F16: 73% less memory, 5.0 points lost.
+```
+
+| quant  | size   | memory saved | peak RAM | score | quality lost | tok/s | newly failing           |
+| ------ | ------ | ------------ | -------- | ----- | ------------ | ----- | ----------------------- |
+| F16    | 3.1 GB | 0%           | 3061 MiB | 0.93  | 0.0 pts      | 36.8  |                         |
+| Q8_0   | 1.6 GB | 47%          | 1681 MiB | 0.93  | 0.0 pts      | 66.4  |                         |
+| Q5_K_M | 1.1 GB | 64%          | 1184 MiB | 0.96  | -2.5 pts     | 88.0  |                         |
+| Q4_K_M | 1.0 GB | 68%          | 1051 MiB | 0.93  | 0.0 pts      | 100.2 |                         |
+| Q3_K_M | 0.8 GB | 73%          | 897 MiB  | 0.88  | 5.0 pts      | 88.3  | translate, word-problem |
+
+For this 1.5B model Q4_K_M keeps F16's score at a third of the memory and 2.7x the speed;
+Q3_K_M is where it starts to slip. Each of the 20 prompts is worth 5 points, so one failed
+check moves the score by about 2.5; treat a single step as noise.
 
 ## CI: local first
 

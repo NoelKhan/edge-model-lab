@@ -45,7 +45,14 @@ stage_preflight() {
 
 stage_static() {
   "$PY" -m compileall -q src tests || return 1
-  "$PY" -m pyflakes src tests
+  "$PY" -m pyflakes src tests || return 1
+  PYTHONPATH="$ROOT/src" "$PY" - <<'PY'
+from pathlib import Path
+from edge_model_lab import suites
+for p in sorted(Path("suites").glob("*.json")):
+    s = suites.load(p)
+    print("suite %s: %d prompts" % (s.name, len(s.prompts)))
+PY
 }
 
 stage_unit() {

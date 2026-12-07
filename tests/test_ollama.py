@@ -46,3 +46,9 @@ def test_client_refuses_non_http_base_url():
 
     with pytest.raises(ollama.OllamaError, match="http"):
         ollama.Client("file:///etc")
+
+
+def test_models_returns_full_entries():
+    entry = {"name": "hf.co/a/b:Q4_K_M", "size": 1117320736, "digest": "x"}
+    c = ollama.Client(transport=FakeOllama({("GET", "/api/tags"): {"models": [entry]}}))
+    assert c.models() == [entry]

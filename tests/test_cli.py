@@ -301,3 +301,111 @@ def test_scout_report_includes_search_notes(tmp_path, capsys):
     )
     path = capsys.readouterr().out.strip().split("report: ")[-1]
     assert "searches failed" in open(path).read()
+
+
+QREPO = "Qwen/Qwen2.5-1.5B-Instruct-GGUF"
+
+
+def _sweep_client(installed):
+    def generate(body):
+        if not body["stream"]:
+            return {"response": "OK"}
+        return [{"response": "Paris"}, {"done": True, "eval_count": 5, "eval_duration": 100_000_000}]
+
+    t = FakeOllama(
+        {
+            ("GET", "/api/version"): {"version": "0.40.3"},
+            ("GET", "/api/ps"): {"models": []},
+            ("GET", "/api/tags"): {"models": [{"name": n, "size": s} for n, s in installed]},
+            ("POST", "/api/generate"): generate,
+        }
+    )
+    return ollama.Client(transport=t)
+
+
+SWEEP_INSTALLED = [("hf.co/%s:fp16" % QREPO, 3_560_416_288), ("hf.co/%s:Q4_K_M" % QREPO, 1_117_320_736)]
+
+
+def test_bench_sweep_end_to_end_writes_html_report(tmp_path, capsys):
+    store = _store(tmp_path)
+    argv = ["bench", "sweep", "--repo", QREPO, "--quants", "F16=fp16,Q4_K_M", "--suite"]
+    argv += [str(PROJECT_ROOT / "suites" / "smoke.json"), "--report", "html"]
+    rc = cli.main(argv, client=_sweep_client(SWEEP_INSTALLED), store=store)
+    out = capsys.readouterr().out
+    assert rc == 0
+    path = out.strip().splitlines()[-1].split("report: ")[1]
+    page = open(path).read()
+    assert "<svg" in page and "F16" in page and "Q4_K_M" in page and "69%" in page
+    sweep = store.sweeps()[0]
+    assert sweep.endswith("qwen2.5-1.5b-instruct-gguf") and len(store.sweep_runs(sweep)) == 2
+    assert "sweep-report --sweep %s" % sweep in out
+
+
+def test_bench_sweep_missing_quant_without_pull(tmp_path, capsys):
+    argv = ["bench", "sweep", "--repo", QREPO, "--suite", str(PROJECT_ROOT / "suites" / "smoke.json")]
+    rc = cli.main(argv, client=_sweep_client(SWEEP_INSTALLED), store=_store(tmp_path))
+    assert rc == 1
+    err = capsys.readouterr().err
+    assert "Q8_0" in err and "--pull" in err
+
+
+def test_bench_sweep_bad_quants(tmp_path, capsys):
+    argv = ["bench", "sweep", "--repo", QREPO, "--quants", "Q4_K_M,Q4_K_M", "--suite"]
+    argv += [str(PROJECT_ROOT / "suites" / "smoke.json")]
+    rc = cli.main(argv, client=_sweep_client(SWEEP_INSTALLED), store=_store(tmp_path))
+    assert rc == 1 and "twice" in capsys.readouterr().err
+
+
+def test_bench_sweep_unknown_baseline(tmp_path, capsys):
+    argv = ["bench", "sweep", "--repo", QREPO, "--quants", "F16=fp16,Q4_K_M", "--baseline", "Q8_0", "--suite"]
+    argv += [str(PROJECT_ROOT / "suites" / "smoke.json")]
+    rc = cli.main(argv, client=_sweep_client(SWEEP_INSTALLED), store=_store(tmp_path))
+    assert rc == 1 and "baseline" in capsys.readouterr().err
+
+
+def test_sweep_report_rebuilds_markdown(tmp_path, capsys):
+    store = _store(tmp_path)
+    argv = ["bench", "sweep", "--repo", QREPO, "--quants", "F16=fp16,Q4_K_M", "--suite"]
+    argv += [str(PROJECT_ROOT / "suites" / "smoke.json")]
+    assert cli.main(argv, client=_sweep_client(SWEEP_INSTALLED), store=store) == 0
+    sweep = store.sweeps()[0]
+    capsys.readouterr()
+    rc = cli.main(["bench", "sweep-report", "--sweep", sweep], client=_down(), store=store)
+    assert rc == 0
+    path = capsys.readouterr().out.strip().split("report: ")[1]
+    md = open(path).read()
+    assert md.startswith("# Quantisation Lab: %s" % QREPO) and "| Q4_K_M |" in md
+
+
+def test_sweep_report_unknown_id(tmp_path, capsys):
+    rc = cli.main(["bench", "sweep-report", "--sweep", "nope"], client=_down(), store=_store(tmp_path))
+    assert rc == 1 and "no runs for sweep nope" in capsys.readouterr().err
+
+
+def test_sweep_report_without_id_and_no_sweeps_is_not_an_error(tmp_path, capsys):
+    store = _store(tmp_path)
+    rc = cli.main(["bench", "sweep-report"], client=_down(), store=store)
+    assert rc == 0 and "no sweeps yet" in capsys.readouterr().out
+
+
+def test_sweep_report_unknown_baseline(tmp_path, capsys):
+    store = _store(tmp_path)
+    argv = ["bench", "sweep", "--repo", QREPO, "--quants", "F16=fp16,Q4_K_M", "--suite"]
+    argv += [str(PROJECT_ROOT / "suites" / "smoke.json")]
+    assert cli.main(argv, client=_sweep_client(SWEEP_INSTALLED), store=store) == 0
+    sweep = store.sweeps()[0]
+    capsys.readouterr()
+    rc = cli.main(["bench", "sweep-report", "--sweep", sweep, "--baseline", "Q8_0"], client=_down(), store=store)
+    err = capsys.readouterr().err
+    assert rc == 1 and "Q8_0" in err and "F16, Q4_K_M" in err
+
+
+def test_sweep_report_says_when_the_first_requested_quant_is_missing(tmp_path, capsys):
+    store = _store(tmp_path)
+    argv = ["bench", "sweep", "--repo", QREPO, "--quants", "F16=fp16,Q4_K_M", "--suite"]
+    argv += [str(PROJECT_ROOT / "suites" / "smoke.json")]
+    assert cli.main(argv, client=_sweep_client(SWEEP_INSTALLED), store=store) == 0
+    sweep = store.sweeps()[0]
+    capsys.readouterr()
+    rc = cli.main(["bench", "sweep-report", "--sweep", sweep], client=_down(), store=store)
+    assert rc == 0 and "compared with F16" in capsys.readouterr().out

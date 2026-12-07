@@ -71,8 +71,11 @@ class Client:
     def version(self) -> str:
         return self._call("GET", "/api/version", timeout=3)["version"]
 
+    def models(self) -> List[dict]:
+        return list(self._call("GET", "/api/tags").get("models", []))
+
     def tags(self) -> List[str]:
-        return [m["name"] for m in self._call("GET", "/api/tags").get("models", [])]
+        return [m["name"] for m in self.models()]
 
     def ps(self) -> List[dict]:
         return list(self._call("GET", "/api/ps", timeout=3).get("models", []))
